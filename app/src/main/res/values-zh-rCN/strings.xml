@@ -1,0 +1,396 @@
+<resources>
+    <string name="app_name">Android 远程控制 MCP</string>
+    <string name="share_target_label">Android 远程控制 MCP</string>
+
+    <!-- 无障碍服务 -->
+    <string name="accessibility_service_description">通过 MCP 协议提供远程控制能力。允许检查界面元素并在设备上执行操作。</string>
+
+    <!-- 通知频道 -->
+    <string name="notification_channel_mcp_server_id">mcp_server_channel</string>
+    <string name="notification_channel_mcp_server_name">MCP 服务器</string>
+    <!-- 通知内容 -->
+    <string name="notification_mcp_server_title">MCP 服务器正在运行</string>
+
+    <!-- 应用栏 -->
+    <string name="app_bar_title">MCP 远程控制</string>
+
+    <!-- 标签页 -->
+    <string name="tab_server">服务器</string>
+    <string name="tab_settings">设置</string>
+    <string name="tab_about">关于</string>
+
+    <!-- 设置子页面 -->
+    <string name="settings_general_title">常规</string>
+    <string name="settings_general_subtitle">端口、地址、设备、自动启动</string>
+    <string name="settings_access_title">访问</string>
+    <string name="settings_access_subtitle">OAuth、Bearer 令牌、已连接客户端</string>
+    <string name="settings_security_title">安全</string>
+    <string name="settings_security_subtitle">HTTPS、证书</string>
+    <string name="settings_tunnel_title">隧道</string>
+    <string name="settings_tunnel_subtitle">Cloudflare、ngrok</string>
+    <string name="settings_network_p2p_title">网络与 P2P</string>
+    <string name="settings_network_p2p_subtitle">STUN、直连、群控设备</string>
+    <string name="settings_mcp_tools_title">MCP 工具</string>
+    <string name="settings_mcp_tools_subtitle">启用或禁用工具</string>
+    <string name="settings_mcp_tools_placeholder">工具权限——将在下个版本提供</string>
+    <string name="settings_mcp_tools_missing_permission">未授予权限——这些工具不会显示给客户端。点击授予权限。</string>
+    <string name="settings_mcp_tools_param_missing_permission">未授予权限——此选项不可用。点击授予权限。</string>
+    <string name="settings_permissions_title">权限</string>
+    <string name="settings_permissions_subtitle">无障碍、相机、麦克风</string>
+    <string name="settings_storage_title">存储</string>
+    <string name="settings_storage_subtitle">存储位置、文件限制</string>
+
+    <!-- 关于页面 -->
+    <string name="about_author_section">作者</string>
+    <string name="about_author_name">Daniele Salvatore Albano</string>
+    <string name="about_author_email">d.albano@gmail.com</string>
+    <string name="about_author_linkedin">linkedin.com/in/danielesalvatorealbano</string>
+    <string name="about_author_x">x.com/daniele_dll</string>
+    <string name="about_links_section">链接</string>
+    <string name="about_link_github">GitHub 仓库</string>
+    <string name="about_link_license">MIT 许可证</string>
+    <string name="about_link_issues">报告问题</string>
+    <string name="about_attributions_section">鸣谢</string>
+    <string name="about_attribution_dbip">IP 地理位置数据由 DB-IP（db-ip.com）提供，采用 CC BY 4.0 许可。</string>
+    <string name="about_attribution_privacy_model">隐私模式个人信息检测模型由 Ai4Privacy 提供（MIT 许可证），基于 Llama 构建。</string>
+    <string name="about_footer">开源项目，MIT 许可证</string>
+
+    <!-- 剪贴板 -->
+    <string name="copied_to_clipboard">已复制到剪贴板</string>
+
+    <!-- 服务器状态 -->
+    <string name="server_status_title">服务器状态</string>
+    <string name="server_status_running">运行中</string>
+    <string name="server_status_stopped">已停止</string>
+    <string name="server_status_starting">正在启动…</string>
+    <string name="server_status_stopping">正在停止…</string>
+    <string name="server_status_error">错误：%1$s</string>
+    <string name="server_action_start">启动</string>
+    <string name="server_action_stop">停止</string>
+
+    <!-- 配置 -->
+    <string name="configuration_title">配置</string>
+    <string name="config_binding_address_label">绑定地址</string>
+    <string name="config_binding_localhost">本机（127.0.0.1）</string>
+    <string name="config_binding_network">网络（0.0.0.0）</string>
+    <string name="config_port_label">端口</string>
+    <string name="config_device_slug_label">设备标识（可选）</string>
+    <string name="config_device_slug_hint">例如：pixel7、work_phone</string>
+    <string name="config_bearer_token_label">Bearer 令牌</string>
+    <string name="config_token_show">显示令牌</string>
+    <string name="config_token_hide">隐藏令牌</string>
+    <string name="config_token_copy">复制令牌</string>
+    <string name="config_token_regenerate">重新生成令牌</string>
+    <string name="config_token_clear">清空令牌</string>
+    <string name="config_bearer_token_empty_warning_title">身份验证已禁用</string>
+    <string name="config_bearer_token_empty_warning_body">Bearer 令牌为空，因此任何能够访问 MCP 服务器的人都可以发送未经身份验证的请求。请停止服务器（如果正在运行），然后点击“重新生成”以启用身份验证。</string>
+    <string name="config_auto_start_label">开机自动启动</string>
+    <string name="config_https_enabled_label">启用 HTTPS</string>
+    <string name="config_certificate_title">HTTPS 证书</string>
+    <string name="config_cert_auto_generated">自动生成的自签名证书</string>
+    <string name="config_cert_custom">自定义证书（.p12/.pfx）</string>
+    <string name="config_hostname_label">证书主机名</string>
+
+    <!-- 网络与 P2P -->
+    <string name="settings_network_p2p_intro">配置 UDP 直连，以及群控时使用的手机列表。UDP 不可用时仍会回退到 HTTP MCP 通道。</string>
+    <string name="p2p_enable_label">启用直连 P2P</string>
+    <string name="p2p_enable_supporting">优先使用 STUN 和 UDP 打洞，失败后回退到 HTTP</string>
+    <string name="p2p_endpoint_ready">已就绪：%1$s:%2$d，STUN：%3$s</string>
+    <string name="p2p_endpoint_not_ready">尚未检测。启动 MCP 服务器或点击刷新。</string>
+    <string name="p2p_refresh_button">立即检测 STUN</string>
+    <string name="p2p_stun_section_title">STUN 服务器</string>
+    <string name="p2p_stun_section_supporting">每行填写一个 host:port，使用第一个响应成功的服务器。</string>
+    <string name="p2p_stun_servers_label">STUN 服务器列表</string>
+    <string name="p2p_stun_servers_hint">示例：stun.cloudflare.com:3478</string>
+    <string name="p2p_save_button">保存</string>
+    <string name="p2p_reset_button">恢复默认</string>
+    <string name="group_control_section_title">群控设备</string>
+    <string name="group_control_section_supporting">保存每部手机的 MCP 地址和 Bearer 令牌。group_broadcast_touch 工具可以自动使用这里的列表。</string>
+    <string name="group_peer_id_label">设备名称</string>
+    <string name="group_peer_url_label">MCP 地址</string>
+    <string name="group_peer_token_label">Bearer 令牌</string>
+    <string name="group_peer_error">设备名称、地址和令牌不能为空。</string>
+    <string name="group_add_peer_button">添加设备</string>
+    <string name="group_no_peers">还没有保存设备。</string>
+    <string name="group_remove_peer_button">移除</string>
+    <string name="group_tool_note">使用方法：调用 group_broadcast_touch 并传入 actions；省略 targets 时会自动使用这里保存的设备。系统会先尝试 UDP/STUN 直连，失败后使用带认证的 HTTP 回退。</string>
+
+    <!-- 网络安全警告 -->
+    <string name="network_warning_title">网络暴露警告</string>
+    <string name="network_warning_message">绑定到 0.0.0.0 会使 MCP 服务器可以被以下设备访问：\n\n• 当前 WiFi 网络中的所有设备\n• 连接到你手机热点的设备\n• 根据网络配置，可能还有其他设备\n\n在公共/不受信任的网络上使用会带来安全风险。\n\n只能在可信的私有网络上使用此选项。</string>
+    <string name="network_warning_confirm">我了解，继续</string>
+    <string name="network_warning_cancel">取消</string>
+
+    <!-- 权限 -->
+    <string name="permissions_title">权限</string>
+    <string name="permission_accessibility">无障碍服务</string>
+    <string name="permission_notifications">通知</string>
+    <string name="permission_enable">启用</string>
+    <string name="permission_enabled">已启用</string>
+    <string name="permission_granted">已授予</string>
+    <string name="permission_grant">授予</string>
+    <string name="permission_camera">相机</string>
+    <string name="permission_microphone">麦克风</string>
+    <string name="permission_notification_listener">通知监听</string>
+    <string name="permission_location">位置</string>
+
+    <!-- 权限页面：分组标题 -->
+    <string name="permission_section_required_title">必需</string>
+    <string name="permission_section_required_subtitle">应用控制设备所必需。</string>
+    <string name="permission_section_required_if_title">使用相关功能时必需</string>
+    <string name="permission_section_required_if_subtitle">只授予你计划使用的功能所需的权限。</string>
+    <string name="permission_section_optional_title">可选</string>
+    <string name="permission_section_optional_subtitle">建议授予；没有它也能使用全部基本功能。</string>
+    <!-- 权限页面：各权限说明（默认/FOSS 版本） -->
+    <string name="permission_accessibility_rationale">读取屏幕，并执行点击、滑动和输入操作。</string>
+    <string name="permission_notifications_rationale">OAuth 审批提示、Event Channel 警报和服务器状态。</string>
+    <string name="permission_notification_listener_rationale">读取并操作设备通知。</string>
+    <string name="permission_camera_rationale">拍照和录制视频。</string>
+    <string name="permission_location_rationale">读取 GPS 位置。</string>
+    <string name="permission_microphone_rationale">为录制的视频添加音频。</string>
+
+    <!-- 权限警告（主页面：无障碍是唯一必需权限） -->
+    <string name="permission_warning_title">需要无障碍权限</string>
+    <string name="permission_warning_action">前往权限设置</string>
+    <string name="server_pending_approvals_title">有 %1$d 个待处理的连接审批</string>
+    <string name="server_pending_approvals_action">查看</string>
+
+    <!-- 网络访问提示（主页面：仅本机绑定且未启用隧道） -->
+    <string name="server_network_access_suggestion_title">仅本设备可访问</string>
+    <string name="server_network_access_suggestion_wifi">启用 WiFi 访问</string>
+    <string name="server_network_access_suggestion_tunnel">设置隧道</string>
+
+    <!-- 电池优化 -->
+    <string name="battery_optimization_card_title">保持服务器运行</string>
+    <string name="battery_optimization_card_action">关闭电池优化</string>
+
+    <!-- 服务器日志 -->
+    <string name="server_logs_title">服务器日志</string>
+    <string name="server_logs_empty">暂无日志记录</string>
+    <string name="server_logs_show_more">显示更多</string>
+    <string name="server_logs_clear">清空日志</string>
+    <string name="server_logs_clear_dialog_title">清空日志？</string>
+    <string name="server_logs_clear_dialog_body">所有服务器日志记录都将被永久删除。</string>
+    <string name="server_logs_clear_dialog_confirm">清空</string>
+    <string name="server_logs_clear_dialog_cancel">取消</string>
+    <string name="server_logs_type_tool_call">工具调用</string>
+    <string name="server_logs_type_tunnel">隧道</string>
+    <string name="server_logs_type_server">服务器</string>
+    <string name="server_logs_type_oauth">OAuth</string>
+    <string name="server_logs_type_auth">身份验证</string>
+    <string name="server_logs_type_channel">频道</string>
+    <string name="server_logs_type_settings">设置</string>
+    <string name="server_logs_type_privacy">隐私</string>
+
+    <!-- 远程访问/隧道 -->
+    <string name="remote_access_title">远程访问</string>
+    <string name="remote_access_enabled_label">启用远程访问</string>
+    <string name="remote_access_provider_label">隧道服务商</string>
+    <string name="remote_access_provider_cloudflare">Cloudflare</string>
+    <string name="remote_access_provider_cloudflare_desc">无需账户</string>
+    <string name="remote_access_provider_ngrok">ngrok</string>
+    <string name="remote_access_provider_ngrok_desc">需要账户</string>
+    <string name="remote_access_ngrok_authtoken_label">ngrok Authtoken</string>
+    <string name="remote_access_ngrok_domain_label">域名（可选）</string>
+    <string name="remote_access_ngrok_domain_hint">留空则自动分配</string>
+    <string name="remote_access_status_disconnected">未连接</string>
+    <string name="remote_access_status_connecting">正在连接…</string>
+    <string name="remote_access_status_connected">已连接</string>
+    <string name="remote_access_status_error">错误：%1$s</string>
+    <string name="remote_access_public_url_label">公共 URL</string>
+    <string name="remote_access_ngrok_unsupported">此设备不支持 ngrok（需要 arm64-v8a 或 x86_64）</string>
+    <string name="remote_access_cloudflare_mode_label">Cloudflare 模式</string>
+    <string name="remote_access_cloudflare_mode_free">免费</string>
+    <string name="remote_access_cloudflare_mode_free_desc">随机临时 URL，无需账户</string>
+    <string name="remote_access_cloudflare_mode_token">使用令牌</string>
+    <string name="remote_access_cloudflare_mode_token_desc">通过你的 Cloudflare 账户使用固定主机名</string>
+    <string name="remote_access_cloudflare_token_label">Cloudflare 隧道令牌</string>
+    <string name="remote_access_cloudflare_service_url_help">请在 Cloudflare 控制面板中将此隧道的“公共主机名 → 服务”设置为：</string>
+    <string name="remote_access_cloudflare_service_url_copy">复制服务 URL</string>
+    <string name="remote_access_https_disabled_warning">启用 HTTPS 时无法使用远程访问。请禁用 HTTPS 后再使用隧道。</string>
+    <string name="remote_access_no_route_configured">未配置路由</string>
+    <string name="remote_access_route_misconfigured">路由未指向此服务器</string>
+
+    <!-- 连接信息 -->
+    <string name="connection_info_title">连接信息</string>
+    <string name="connection_info_ip">IP 地址</string>
+    <string name="connection_info_port">端口</string>
+    <string name="connection_info_url">URL</string>
+    <string name="connection_info_token">令牌</string>
+    <string name="connection_info_copy_all">全部复制</string>
+    <string name="connection_info_share">分享</string>
+
+    <!-- 存储位置 -->
+    <string name="storage_locations_title">存储位置</string>
+    <string name="storage_locations_description">添加存储位置，以通过 MCP 工具启用文件操作。每个位置都会授予对你选择的目录的访问权限。</string>
+    <string name="storage_location_no_locations">尚未添加存储位置。点击 + 添加。</string>
+    <string name="storage_location_path_label">路径：%1$s</string>
+    <string name="storage_location_add_button">添加存储位置</string>
+    <string name="storage_location_add_dialog_title">添加存储位置</string>
+    <string name="storage_location_add_dialog_description_label">描述（可选）</string>
+    <string name="storage_location_add_dialog_description_hint">例如：项目文件、下载</string>
+    <string name="storage_location_add_dialog_browse">浏览</string>
+    <string name="storage_location_add_dialog_selected">已选择：%1$s</string>
+    <string name="storage_location_add_dialog_no_selection">未选择目录</string>
+    <string name="storage_location_add_dialog_add">添加</string>
+    <string name="storage_location_add_dialog_cancel">取消</string>
+    <string name="storage_location_add_dialog_duplicate">此目录已经添加。</string>
+    <string name="storage_location_description_counter">%1$d / %2$d</string>
+    <string name="storage_location_edit_dialog_title">编辑描述</string>
+    <string name="storage_location_edit_dialog_save">保存</string>
+    <string name="storage_location_delete_dialog_title">移除存储位置</string>
+    <string name="storage_location_delete_dialog_message">要移除“%1$s”吗？MCP 服务器将无法再访问此位置中的文件。</string>
+    <string name="storage_location_delete_dialog_confirm">移除</string>
+    <string name="storage_location_delete_dialog_cancel">取消</string>
+    <string name="storage_location_allow_write_label">允许写入</string>
+    <string name="storage_location_allow_delete_label">允许删除</string>
+    <string name="storage_builtin_locations_title">内置位置</string>
+    <string name="storage_builtin_locations_description">始终可用。使用 MediaStore 读写文件，无需额外设置。</string>
+    <string name="storage_user_locations_title">用户位置</string>
+    <string name="storage_builtin_grant_all_files">授予所有文件访问权限</string>
+    <string name="storage_builtin_all_files_granted">已授予所有文件访问权限</string>
+    <string name="storage_builtin_manage_access">管理访问权限</string>
+    <string name="storage_file_size_limit_label">文件大小限制（MB）</string>
+    <string name="storage_file_size_limit_error">必须介于 %1$d 和 %2$d MB 之间</string>
+    <string name="storage_download_timeout_label">下载超时（秒）</string>
+    <string name="storage_download_timeout_error">必须介于 %1$d 和 %2$d 秒之间</string>
+    <string name="storage_allow_http_downloads_label">允许 HTTP 下载</string>
+    <string name="storage_allow_http_downloads_description">允许从未加密的 HTTP URL 下载文件（安全性较低）</string>
+    <string name="storage_allow_unverified_https_label">允许未验证的 HTTPS</string>
+    <string name="storage_allow_unverified_https_description">接受下载时使用未验证的 HTTPS 证书（安全性较低）</string>
+
+    <!-- Event Channel——启动/停止对话框 -->
+    <string name="channel_not_configured_dialog_title">尚未设置端点 URL</string>
+    <string name="channel_not_configured_dialog_body">请先在 Settings → Event Channel 中配置事件频道端点 URL，再启动服务。身份验证令牌是可选的；如果端点不需要令牌，可以留空。</string>
+    <string name="channel_not_configured_dialog_ok">确定</string>
+
+    <!-- 访问设置（OAuth + Bearer） -->
+    <string name="access_title">访问</string>
+    <string name="access_oauth_label">OAuth</string>
+    <string name="access_oauth_supporting">需要活动隧道（HTTPS、可从公共网络访问）</string>
+    <string name="access_connected_clients">已连接客户端</string>
+    <string name="access_bearer_label">Bearer 令牌身份验证</string>
+    <string name="access_bearer_token_field_label">Bearer 令牌</string>
+    <string name="access_public_url_label">公共 URL 覆盖（可选）</string>
+    <string name="access_public_url_supporting">留空则从请求中自动检测；会覆盖 OAuth 元数据和分享链接使用的主机</string>
+    <string name="access_no_auth_warning_title">服务器没有身份验证</string>
+    <string name="access_no_auth_warning_body">任何能够访问服务器的人都可以完全控制此设备。</string>
+    <string name="access_internet_exposure_warning_title">可通过互联网访问</string>
+    <string name="access_internet_exposure_warning_body">隧道已启用且身份验证已关闭，因此 Android Remote Control 可以在没有任何检查的情况下通过互联网访问——任何拥有 URL 的人都可以完全控制此设备。请启用 OAuth 或 Bearer 令牌。</string>
+    <string name="access_disable_auth_dialog_title">关闭所有身份验证？</string>
+    <string name="access_disable_auth_dialog_body">这会使服务器完全没有身份验证。任何能够访问它的人都拥有完整控制权。要继续吗？</string>
+    <string name="access_disable_auth_confirm">仍然关闭</string>
+    <string name="access_disable_auth_cancel">取消</string>
+    <string name="access_token_show">显示令牌</string>
+    <string name="access_token_hide">隐藏令牌</string>
+    <string name="access_token_copy">复制令牌</string>
+    <string name="access_token_regenerate">重新生成令牌</string>
+
+    <!-- 已连接客户端 -->
+    <string name="oauth_clients_title">已连接客户端</string>
+    <string name="oauth_clients_empty">暂无已连接客户端。客户端通过 OAuth 连接后会显示在这里。</string>
+    <string name="oauth_clients_created">创建于 %1$s</string>
+    <string name="oauth_clients_last_used">上次使用于 %1$s</string>
+    <string name="oauth_clients_revoke">撤销</string>
+    <string name="oauth_clients_revoke_dialog_title">撤销客户端？</string>
+    <string name="oauth_clients_revoke_dialog_body">撤销后，该客户端的令牌会立即失效。它必须重新授权才能连接。</string>
+    <string name="oauth_clients_revoke_confirm">撤销</string>
+    <string name="oauth_clients_revoke_cancel">取消</string>
+
+    <!-- 设备端审批 -->
+    <string name="approval_title">连接请求</string>
+    <string name="approval_empty">没有待处理的请求。</string>
+    <string name="approval_match_code_label">请确认此代码与浏览器中显示的代码一致：</string>
+    <string name="approval_approve">批准</string>
+    <string name="approval_deny">拒绝</string>
+    <string name="approval_expires_in">将在 %1$s 后过期</string>
+    <string name="approval_expired">请求已过期</string>
+    <string name="notification_channel_oauth_approval_name">连接审批</string>
+    <string name="notification_oauth_approval_title">有待处理的连接请求</string>
+    <string name="notification_oauth_approval_body">有 %1$d 个请求等待处理——点击查看</string>
+    <string name="notification_channel_update_name">应用更新</string>
+    <string name="notification_update_available_title">有可用更新</string>
+    <string name="notification_update_available_body">版本 %1$s 可用——点击查看发行版</string>
+    <string name="update_banner_text">有可用更新：v%1$s——点击查看</string>
+    <string name="update_banner_open_description">打开发行版页面</string>
+    <string name="about_updates_section">更新</string>
+    <string name="about_auto_update_label">自动检查更新</string>
+    <string name="about_check_updates_button">检查更新</string>
+    <string name="about_update_up_to_date">你已使用最新版本</string>
+    <string name="about_update_check_failed">无法检查更新，请稍后重试。</string>
+    <string name="about_update_dev_build">开发构建版本已禁用更新检查</string>
+    <string name="about_update_found">版本 %1$s 可用——点击查看发行版</string>
+    <string name="event_channel_subtitle">通知和 WiFi 事件转发</string>
+    <string name="settings_privacy_title">隐私模式</string>
+    <string name="settings_privacy_subtitle">隐藏发送给 AI 服务商的个人数据</string>
+    <string name="privacy_enable_label">启用隐私模式</string>
+    <string name="privacy_consent_title">下载检测模型？</string>
+    <string name="privacy_consent_message">隐私模式需要约 154 MB 的检测模型。模型会从 Hugging Face（开源 ai4privacy 模型）下载一次，并通过校验和验证。要继续吗？</string>
+    <string name="privacy_consent_confirm">下载并启用</string>
+    <string name="privacy_consent_cancel">取消</string>
+    <string name="privacy_download_progress">正在下载模型… %1$d%%</string>
+    <string name="privacy_download_verifying">正在验证下载内容…</string>
+    <string name="privacy_download_failed">模型下载失败：%1$s</string>
+    <string name="privacy_status_ready">已启用——模型已加载</string>
+    <string name="privacy_status_deterministic">已启用——仅进行模式检测（模型类别已禁用）</string>
+    <string name="privacy_status_unavailable">不可用：%1$s</string>
+    <string name="privacy_status_disabled">已禁用</string>
+    <string name="privacy_benchmark_estimate">MCP 工具平均耗时预计增加 +%1$s 秒（按屏幕上有 100 个元素估算）</string>
+    <string name="privacy_benchmark_running">正在测量设备端性能……你可以继续使用应用，也可以关闭隐私模式；测量会自动完成</string>
+    <string name="privacy_enable_preparing">正在准备隐私模式…</string>
+    <string name="privacy_detection_rates_header">实测检测率</string>
+    <string name="privacy_detection_rates_caption">各类别中检测到的个人数据项占比，数据来自项目有效性基准测试，测试内容为覆盖 8 种语言的真实 UI 风格文本。实际结果会因内容和语言而变化。</string>
+    <string name="privacy_categories_header">受保护类别</string>
+    <string name="privacy_category_credentials">密码和凭据</string>
+    <string name="privacy_category_cards_iban">支付卡和 IBAN</string>
+    <string name="privacy_category_emails">电子邮箱地址</string>
+    <string name="privacy_category_phones">电话号码</string>
+    <string name="privacy_category_names">姓名</string>
+    <string name="privacy_category_addresses">地址</string>
+    <string name="privacy_category_national_ids">国民身份证件</string>
+    <string name="privacy_mode_header">遮盖方式</string>
+    <string name="privacy_mode_pseudonymize">假名化（使用一致的占位符，工具可以继续工作）</string>
+    <string name="privacy_mode_redact">完全遮盖</string>
+    <string name="privacy_format_header">占位符格式</string>
+    <string name="privacy_format_hashed">一致——同一个值始终使用相同的占位符（EMAIL#a1b2c）</string>
+    <string name="privacy_format_numbered">编号——每个会话内按顺序编号（[EMAIL_1]）</string>
+    <string name="privacy_disclaimer">检测是尽力而为的缓解措施，并非保证。没有任何检测器能捕获所有个人数据；只有被标记且具有边界的屏幕元素才会在截图中被遮盖。</string>
+    <string name="privacy_card_title">担心个人数据泄露？</string>
+    <string name="privacy_card_action">设置隐私模式</string>
+    <string name="privacy_card_dismiss">关闭提示</string>
+
+    <!-- Event Channel 页面 -->
+    <string name="event_channel_title">事件频道</string>
+    <string name="event_channel_endpoint_url">端点 URL</string>
+    <string name="event_channel_auth_token">身份验证令牌</string>
+    <string name="event_channel_copy">复制</string>
+    <string name="event_channel_generate_new">生成新的</string>
+    <string name="event_channel_hide">隐藏</string>
+    <string name="event_channel_show">显示</string>
+    <string name="event_channel_auto_start_title">开机自动启动</string>
+    <string name="event_channel_auto_start_subtitle">设备启动时启动事件频道</string>
+    <string name="event_channel_sources">事件来源</string>
+    <string name="event_channel_notification_events">通知事件</string>
+    <string name="event_channel_wifi_events">WiFi 事件</string>
+    <string name="wifi_monitor_title">WiFi 监控</string>
+    <string name="wifi_remove">移除</string>
+    <string name="wifi_ssid">SSID</string>
+    <string name="wifi_add">添加</string>
+    <string name="wifi_notify_discovered">发现网络时通知</string>
+    <string name="wifi_notify_lost">网络消失时通知</string>
+    <string name="wifi_notify_connected">连接时通知</string>
+    <string name="wifi_notify_disconnected">断开连接时通知</string>
+    <string name="wifi_scan_based_delayed">基于扫描，可能会延迟</string>
+    <string name="wifi_real_time">实时</string>
+    <string name="wifi_scan_events_notice">由于 Android 的扫描节流机制，后台 WiFi 扫描事件（发现/消失）最多可能延迟 30 分钟。连接事件是实时的。</string>
+    <string name="notification_filter_title">通知筛选</string>
+    <string name="notification_filter_search_apps">搜索应用</string>
+    <string name="notification_filter_apps_selected">已选择 %1$d 个应用</string>
+    <string name="services_status">服务状态</string>
+    <string name="service_mcp_server">MCP 服务器</string>
+    <string name="service_event_channel">事件频道</string>
+    <string name="navigation_back">返回</string>
+    <string name="notification_filter_mode_all">全部</string>
+    <string name="notification_filter_mode_whitelist">白名单</string>
+    <string name="notification_filter_mode_blacklist">黑名单</string>
+</resources>
