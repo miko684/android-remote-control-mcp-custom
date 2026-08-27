@@ -13,9 +13,11 @@ import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinPermissions
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
 import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
+import com.danielealbano.androidremotecontrolmcp.data.model.GroupPeer
 import com.danielealbano.androidremotecontrolmcp.data.model.PlaceholderFormat
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.RedactionMode
+import com.danielealbano.androidremotecontrolmcp.data.model.ScreenStateMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
@@ -23,6 +25,7 @@ import com.danielealbano.androidremotecontrolmcp.privacy.PiiCategory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
 import java.net.URL
 import java.util.UUID
 import javax.inject.Inject
@@ -44,6 +47,10 @@ private val BEARER_TOKEN_ENABLED_KEY = booleanPreferencesKey("bearer_token_enabl
 private val BEARER_TOKEN_ENABLED_INITIALIZED_KEY =
     booleanPreferencesKey("bearer_token_enabled_initialized")
 private val PUBLIC_URL_OVERRIDE_KEY = stringPreferencesKey("public_url_override")
+private val P2P_ENABLED_KEY = booleanPreferencesKey("p2p_enabled")
+private val STUN_SERVERS_KEY = stringPreferencesKey("stun_servers")
+private val GROUP_PEERS_KEY = stringPreferencesKey("group_peers")
+private val SCREEN_STATE_MODE_KEY = stringPreferencesKey("screen_state_mode")
 private val JWT_SIGNING_SECRET_KEY = stringPreferencesKey("jwt_signing_secret")
 private val AUTO_START_KEY = booleanPreferencesKey("auto_start_on_boot")
 private val SERVER_RUNNING_KEY = booleanPreferencesKey("server_running")
@@ -102,6 +109,19 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
     val cloudflareTunnelModeName =
         prefs[CLOUDFLARE_TUNNEL_MODE_KEY] ?: CloudflareTunnelMode.FREE.name
 
+    val stunServers =
+        (prefs[STUN_SERVERS_KEY] ?: "")
+            .split('\n')
+            .map(String::trim)
+            .filter(String::isNotBlank)
+            .ifEmpty { ServerConfig.DEFAULT_STUN_SERVERS }
+    val groupPeers =
+        runCatching {
+            Json.decodeFromString<List<GroupPeer>>(prefs[GROUP_PEERS_KEY] ?: "[]")
+        }.getOrDefault(emptyList())
+    val screenStateMode =
+        ScreenStateMode.fromWireValue(prefs[SCREEN_STATE_MODE_KEY]) ?: ScreenStateMode.AUTO
+
     return ServerConfig(
         port = prefs[PORT_KEY] ?: ServerConfig.DEFAULT_PORT,
         bindingAddress =
@@ -136,6 +156,10 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
         oauthEnabled = prefs[OAUTH_ENABLED_KEY] ?: true,
         bearerTokenEnabled = prefs[BEARER_TOKEN_ENABLED_KEY] ?: true,
         publicUrlOverride = prefs[PUBLIC_URL_OVERRIDE_KEY] ?: "",
+        p2pEnabled = prefs[P2P_ENABLED_KEY] ?: true,
+        stunServers = stunServers,
+        groupPeers = groupPeers,
+        screenStateMode = screenStateMode,
         toolPermissionsConfig = ToolPermissionsConfig.fromJsonOrDefault(prefs[TOOL_PERMISSIONS_KEY]),
         privacyModeConfig = PrivacyModeConfig.fromJsonOrDefault(prefs[PRIVACY_MODE_CONFIG_KEY]),
     )
@@ -309,6 +333,24 @@ class SettingsRepositoryImpl
             logScalarChange(PUBLIC_URL_OVERRIDE_KEY, "public_url_override", url, "") { o, n ->
                 "Public URL override changed ${o.ifEmpty { "(none)" }} → ${n.ifEmpty { "(none)" }}"
             }
+
+        override suspend fun updateP2pEnabled(enabled: Boolean) {
+            dataStore.edit { prefs -> prefs[P2P_ENABLED_KEY] = enabled }
+        }
+
+        override suspend fun updateStunServers(servers: List<String>) {
+            val normalized = servers.map(String::trim).filter(String::isNotBlank).distinct()
+            dataStore.edit { prefs -> prefs[STUN_SERVERS_KEY] = normalized.joinToString("\n") }
+        }
+
+        override suspend fun updateGroupPeers(peers: List<GroupPeer>) {
+            val normalized = peers.filter { it.id.isNotBlank() && it.url.isNotBlank() }
+            dataStore.edit { prefs -> prefs[GROUP_PEERS_KEY] = Json.encodeToString(normalized) }
+        }
+
+        override suspend fun updateScreenStateMode(mode: ScreenStateMode) {
+            dataStore.edit { prefs -> prefs[SCREEN_STATE_MODE_KEY] = mode.wireValue }
+        }
 
         override fun validatePublicUrlOverride(url: String): Result<String> {
             if (url.isBlank()) {

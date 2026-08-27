@@ -27,6 +27,8 @@ sealed class SettingsRoute(
 
     data object Tunnel : SettingsRoute("settings/tunnel")
 
+    data object NetworkP2p : SettingsRoute("settings/network_p2p")
+
     data object McpTools : SettingsRoute("settings/mcp_tools")
 
     data object Permissions : SettingsRoute("settings/permissions")

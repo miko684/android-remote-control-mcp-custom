@@ -28,6 +28,8 @@
     <string name="settings_security_subtitle">HTTPS, certificate</string>
     <string name="settings_tunnel_title">Tunnel</string>
     <string name="settings_tunnel_subtitle">Cloudflare, ngrok</string>
+    <string name="settings_network_p2p_title">Network &amp; P2P</string>
+    <string name="settings_network_p2p_subtitle">STUN, direct connection, group control</string>
     <string name="settings_mcp_tools_title">MCP Tools</string>
     <string name="settings_mcp_tools_subtitle">Enable or disable tools</string>
     <string name="settings_mcp_tools_placeholder">Tool permissions — available in next update</string>
@@ -83,11 +85,40 @@
     <string name="config_bearer_token_empty_warning_title">Authentication disabled</string>
     <string name="config_bearer_token_empty_warning_body">The bearer token is empty, so the MCP server accepts unauthenticated requests from anyone who can reach it. Stop the server (if running), then press Regenerate to enable authentication.</string>
     <string name="config_auto_start_label">Auto-start on boot</string>
+    <string name="config_screen_state_mode_label">Screen state mode</string>
+    <string name="config_screen_state_mode_fast">Fast</string>
+    <string name="config_screen_state_mode_full">Full</string>
+    <string name="config_screen_state_mode_auto">Auto</string>
+    <string name="config_screen_state_mode_description">Fast reads the focused window. Full reads all windows. Auto starts fast and falls back to full when the result looks incomplete.</string>
     <string name="config_https_enabled_label">Enable HTTPS</string>
     <string name="config_certificate_title">HTTPS Certificate</string>
     <string name="config_cert_auto_generated">Auto-generated self-signed</string>
     <string name="config_cert_custom">Custom certificate (.p12/.pfx)</string>
     <string name="config_hostname_label">Certificate hostname</string>
+
+    <!-- Network and P2P -->
+    <string name="settings_network_p2p_intro">Configure direct UDP connectivity and saved phones for group control. The HTTP MCP path remains available as a fallback.</string>
+    <string name="p2p_enable_label">Enable direct P2P</string>
+    <string name="p2p_enable_supporting">Use STUN and UDP hole punching before HTTP fallback</string>
+    <string name="p2p_endpoint_ready">Ready: %1$s:%2$d via %3$s</string>
+    <string name="p2p_endpoint_not_ready">Not detected yet. Start the MCP server or tap refresh.</string>
+    <string name="p2p_refresh_button">Detect STUN now</string>
+    <string name="p2p_stun_section_title">STUN servers</string>
+    <string name="p2p_stun_section_supporting">One host:port per line. The first server that responds is used.</string>
+    <string name="p2p_stun_servers_label">STUN server list</string>
+    <string name="p2p_stun_servers_hint">Example: stun.cloudflare.com:3478</string>
+    <string name="p2p_save_button">Save</string>
+    <string name="p2p_reset_button">Restore defaults</string>
+    <string name="group_control_section_title">Group control devices</string>
+    <string name="group_control_section_supporting">Save each phone’s MCP URL and bearer token. The group_broadcast_touch tool can use this list automatically.</string>
+    <string name="group_peer_id_label">Device name</string>
+    <string name="group_peer_url_label">MCP URL</string>
+    <string name="group_peer_token_label">Bearer token</string>
+    <string name="group_peer_error">Device name, URL, and token are required.</string>
+    <string name="group_add_peer_button">Add device</string>
+    <string name="group_no_peers">No saved devices yet.</string>
+    <string name="group_remove_peer_button">Remove</string>
+    <string name="group_tool_note">Usage: call group_broadcast_touch with actions. If targets is omitted, these saved devices are used. Direct UDP/STUN is attempted first, then authenticated HTTP fallback.</string>
 
     <!-- Network Security Warning -->
     <string name="network_warning_title">Network Exposure Warning</string>
@@ -332,4 +363,39 @@
     <string name="privacy_card_title">Worried about personal data?</string>
     <string name="privacy_card_action">Set up Privacy Mode</string>
     <string name="privacy_card_dismiss">Dismiss</string>
+
+    <!-- Event Channel screens -->
+    <string name="event_channel_title">Event Channel</string>
+    <string name="event_channel_endpoint_url">Endpoint URL</string>
+    <string name="event_channel_auth_token">Auth Token</string>
+    <string name="event_channel_copy">Copy</string>
+    <string name="event_channel_generate_new">Generate new</string>
+    <string name="event_channel_hide">Hide</string>
+    <string name="event_channel_show">Show</string>
+    <string name="event_channel_auto_start_title">Auto-start at boot</string>
+    <string name="event_channel_auto_start_subtitle">Start event channel when device boots</string>
+    <string name="event_channel_sources">Event Sources</string>
+    <string name="event_channel_notification_events">Notification Events</string>
+    <string name="event_channel_wifi_events">WiFi Events</string>
+    <string name="wifi_monitor_title">WiFi Monitor</string>
+    <string name="wifi_remove">Remove</string>
+    <string name="wifi_ssid">SSID</string>
+    <string name="wifi_add">Add</string>
+    <string name="wifi_notify_discovered">Notify on discovered</string>
+    <string name="wifi_notify_lost">Notify on lost</string>
+    <string name="wifi_notify_connected">Notify on connected</string>
+    <string name="wifi_notify_disconnected">Notify on disconnected</string>
+    <string name="wifi_scan_based_delayed">Scan-based, may be delayed</string>
+    <string name="wifi_real_time">Real-time</string>
+    <string name="wifi_scan_events_notice">WiFi scan events (discovered/lost) may be delayed up to 30 minutes in background due to Android scan throttling. Connection events are real-time.</string>
+    <string name="notification_filter_title">Notification Filter</string>
+    <string name="notification_filter_search_apps">Search apps</string>
+    <string name="notification_filter_apps_selected">%1$d apps selected</string>
+    <string name="services_status">Services Status</string>
+    <string name="service_mcp_server">MCP Server</string>
+    <string name="service_event_channel">Event Channel</string>
+    <string name="navigation_back">Back</string>
+    <string name="notification_filter_mode_all">All</string>
+    <string name="notification_filter_mode_whitelist">Whitelist</string>
+    <string name="notification_filter_mode_blacklist">Blacklist</string>
 </resources>

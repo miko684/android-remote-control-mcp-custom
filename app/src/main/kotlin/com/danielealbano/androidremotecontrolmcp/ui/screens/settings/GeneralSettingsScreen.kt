@@ -42,6 +42,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
+import com.danielealbano.androidremotecontrolmcp.data.model.ScreenStateMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
 
@@ -189,6 +190,44 @@ fun GeneralSettingsScreen(
                     enabled = isEnabled,
                 )
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = stringResource(R.string.config_screen_state_mode_label),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            val screenStateModes = ScreenStateMode.entries
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                screenStateModes.forEachIndexed { index, mode ->
+                    SegmentedButton(
+                        selected = mode == serverConfig.screenStateMode,
+                        onClick = { viewModel.updateScreenStateMode(mode) },
+                        shape =
+                            SegmentedButtonDefaults.itemShape(
+                                index = index,
+                                count = screenStateModes.size,
+                            ),
+                        enabled = isEnabled,
+                    ) {
+                        Text(
+                            text =
+                                when (mode) {
+                                    ScreenStateMode.FAST -> stringResource(R.string.config_screen_state_mode_fast)
+                                    ScreenStateMode.FULL -> stringResource(R.string.config_screen_state_mode_full)
+                                    ScreenStateMode.AUTO -> stringResource(R.string.config_screen_state_mode_auto)
+                                },
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.config_screen_state_mode_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -9,6 +9,9 @@ import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthAccessValidator
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthRouteDeps
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthServerDeps
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.installOAuthRoutes
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.BatchTouchTool
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.ActionExecutor
+import com.danielealbano.androidremotecontrolmcp.services.p2p.P2pConnectivityService
 import com.danielealbano.androidremotecontrolmcp.services.sharing.EphemeralFileLinkService
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -21,7 +24,13 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
+import io.ktor.server.request.receiveText
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.security.KeyStore
@@ -54,6 +63,8 @@ class McpServer(
     private val httpsMaterial: HttpsMaterial?,
     private val mcpSdkServer: io.modelcontextprotocol.kotlin.sdk.server.Server,
     private val ephemeralFileLinkService: EphemeralFileLinkService,
+    private val actionExecutor: ActionExecutor,
+    private val p2pConnectivityService: P2pConnectivityService,
     private val oauth: OAuthServerDeps,
     private val serverLog: ServerLogRepository,
 ) {
@@ -62,6 +73,7 @@ class McpServer(
     private val running = AtomicBoolean(false)
 
     private val accessValidator = OAuthAccessValidator(oauth.jwtTokenService, oauth.oauthClientRepository, serverLog)
+    private val batchTouchTool by lazy { BatchTouchTool(actionExecutor) }
 
     /**
      * Starts the server. Non-blocking — the server runs on its own threads.
@@ -180,6 +192,35 @@ class McpServer(
                     ContentType.Application.Json,
                     HttpStatusCode.OK,
                 )
+            }
+
+            // Authenticated UDP candidate endpoint used by group control. It exposes only the
+            // current socket candidate; the actual command channel is HMAC-authenticated UDP.
+            get("/p2p/endpoint") {
+                val candidate = p2pConnectivityService.endpoint()
+                val response =
+                    buildJsonObject {
+                        put("ready", candidate.ready)
+                        put("localPort", candidate.localPort)
+                        candidate.publicIp?.let { put("publicIp", it) }
+                        candidate.publicPort?.let { put("publicPort", it) }
+                        candidate.stunServer?.let { put("stunServer", it) }
+                    }
+                call.respondText(Json.encodeToString(response), ContentType.Application.Json, HttpStatusCode.OK)
+            }
+
+            // Authenticated, non-MCP fallback used by the group controller when direct UDP fails.
+            post("/group/batch-touch") {
+                try {
+                    batchTouchTool.execute(Json.parseToJsonElement(call.receiveText()).jsonObject)
+                    call.respondText("{\"ok\":true}", ContentType.Application.Json, HttpStatusCode.OK)
+                } catch (e: Exception) {
+                    call.respondText(
+                        "{\"ok\":false,\"message\":${Json.encodeToString(e.message ?: "action failed")}}",
+                        ContentType.Application.Json,
+                        HttpStatusCode.BadRequest,
+                    )
+                }
             }
 
             // Capability-link download route — unauthenticated; the token is the credential.

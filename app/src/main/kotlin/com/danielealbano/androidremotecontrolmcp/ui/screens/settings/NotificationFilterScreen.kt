@@ -33,8 +33,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationFilterMode
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ChannelViewModel
 
@@ -53,10 +55,10 @@ fun NotificationFilterScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Notification Filter") },
+                title = { Text(stringResource(R.string.notification_filter_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.navigation_back))
                     }
                 },
             )
@@ -73,7 +75,15 @@ fun NotificationFilterScreen(
                         onClick = { viewModel.updateNotificationFilterMode(mode) },
                         shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
                     ) {
-                        Text(mode.name)
+                        Text(
+                            stringResource(
+                                when (mode) {
+                                    NotificationFilterMode.ALL -> R.string.notification_filter_mode_all
+                                    NotificationFilterMode.WHITELIST -> R.string.notification_filter_mode_whitelist
+                                    NotificationFilterMode.BLACKLIST -> R.string.notification_filter_mode_blacklist
+                                },
+                            ),
+                        )
                     }
                 }
             }
@@ -82,13 +92,13 @@ fun NotificationFilterScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    label = { Text("Search apps") },
+                    label = { Text(stringResource(R.string.notification_filter_search_apps)) },
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     singleLine = true,
                 )
 
                 Text(
-                    "${config.notifications.filterApps.size} apps selected",
+                    stringResource(R.string.notification_filter_apps_selected, config.notifications.filterApps.size),
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )

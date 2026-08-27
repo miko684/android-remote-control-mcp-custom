@@ -4,7 +4,9 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import android.graphics.Bitmap
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.data.model.ScreenStateMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
+import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyToolGate
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeCache
@@ -20,6 +22,7 @@ import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScreenSt
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.WebViewNodeMerger
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.WindowData
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.countKeptNodes
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.formatFastMultiWindow
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.formatMultiWindowPage
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenCaptureProvider
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotAnnotator
@@ -33,6 +36,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -67,11 +71,14 @@ class GetScreenStateHandler
         private val webViewNodeMerger: WebViewNodeMerger,
         private val privacyToolGate: PrivacyToolGate,
         private val screenshotRedactor: ScreenshotRedactor,
+        private val settingsRepository: SettingsRepository,
     ) {
         @Volatile private var includeScreenshotEnabled: Boolean = true
 
         suspend fun execute(arguments: JsonObject?): CallToolResult {
             val includeScreenshot = parseIncludeScreenshot(arguments)
+            val mode = resolveMode(arguments)
+            val maxNodes = parseMaxNodes(arguments)
             val cursorElement = arguments?.get("cursor")
             // Absent, JSON null, or a blank string ⇒ fresh cursorless capture (settled behavior 1).
             // A present, non-blank value (INCLUDING a non-primitive object/array) ⇒ paged path,
@@ -81,10 +88,33 @@ class GetScreenStateHandler
                     cursorElement is JsonNull ||
                     ((cursorElement as? JsonPrimitive)?.contentOrNull?.isBlank() == true)
             return if (isFresh) {
-                handleFreshRequest(includeScreenshot)
+                handleFreshRequest(includeScreenshot, mode, maxNodes)
             } else {
                 McpToolUtils.untrustedTextResult(buildPagedText(cursorElement, includeScreenshot))
             }
+        }
+
+        private suspend fun resolveMode(arguments: JsonObject?): ScreenStateMode {
+            val requestedMode = arguments?.get("mode")?.jsonPrimitive?.contentOrNull
+            if (requestedMode != null) {
+                return ScreenStateMode.fromWireValue(requestedMode)
+                    ?: throw McpToolException.InvalidParams(
+                        "mode must be 'fast', 'full', or 'auto'",
+                    )
+            }
+            return settingsRepository.getServerConfig().screenStateMode
+        }
+
+        private fun parseMaxNodes(arguments: JsonObject?): Int {
+            val maxNodes =
+                arguments?.get("max_nodes")?.jsonPrimitive?.contentOrNull?.toIntOrNull()
+                    ?: FAST_MAX_NODES
+            if (maxNodes !in MIN_FAST_NODES..MAX_FAST_NODES) {
+                throw McpToolException.InvalidParams(
+                    "max_nodes must be between $MIN_FAST_NODES and $MAX_FAST_NODES",
+                )
+            }
+            return maxNodes
         }
 
         private fun parseIncludeScreenshot(arguments: JsonObject?): Boolean =
@@ -94,20 +124,42 @@ class GetScreenStateHandler
                 false
             }
 
-        private suspend fun handleFreshRequest(includeScreenshot: Boolean): CallToolResult {
+        private suspend fun handleFreshRequest(
+            includeScreenshot: Boolean,
+            mode: ScreenStateMode,
+            maxNodes: Int,
+        ): CallToolResult {
             // getFreshWindows clears the framework accessibility cache before reading (see there),
             // so this fresh capture — and the node cache it populates for element/action tools —
             // round-trips live even for stale-prone WebView content.
             // The node cache (used by element/action tools) is populated by getFreshWindows from the
             // original tree; the merge only collapses the tree shown to the LLM. Merged anchors keep
             // their original ids, so taps still resolve.
-            val rawResult =
-                webViewNodeMerger.merge(getFreshWindows(treeParser, accessibilityServiceProvider, nodeCache))
+            val firstPassFull = mode == ScreenStateMode.FULL || (mode == ScreenStateMode.AUTO && includeScreenshot)
+            var rawResult = captureScreen(focusedOnly = !firstPassFull)
             // Redact the tree BEFORE anything downstream: the snapshot stores the REDACTED tree so paged
             // output and pseudonym mappings stay consistent. Fail-closed errors propagate as a tool error.
-            val processed = privacyToolGate.tree(rawResult)
+            var processed = privacyToolGate.tree(rawResult)
+            var usedFull = firstPassFull
+            if (mode == ScreenStateMode.AUTO && !usedFull && shouldEscalateToFull(processed.result, maxNodes)) {
+                Log.d(TAG, "get_screen_state: auto mode escalating from fast to full")
+                rawResult = captureScreen(focusedOnly = false)
+                processed = privacyToolGate.tree(rawResult)
+                usedFull = true
+            }
             val result = processed.result
             val screenInfo = accessibilityServiceProvider.getScreenInfo()
+            if (!usedFull) {
+                screenStateSnapshotCache.clear()
+                val fastOutput = compactTreeFormatter.formatFastMultiWindow(result, screenInfo, maxNodes)
+                Log.d(TAG, "get_screen_state: fast mode nodes=$maxNodes")
+                return if (includeScreenshot) {
+                    buildScreenshotResult(result, screenInfo, fastOutput, processed.flaggedBounds)
+                } else {
+                    McpToolUtils.untrustedTextResult(fastOutput)
+                }
+            }
+
             val totalKept = compactTreeFormatter.countKeptNodes(result)
             val totalPages = ceilDiv(totalKept, CompactTreeFormatter.PAGE_SIZE)
             val compactOutput = buildFreshPageText(result, screenInfo, totalKept, totalPages)
@@ -117,6 +169,35 @@ class GetScreenStateHandler
             } else {
                 McpToolUtils.untrustedTextResult(compactOutput)
             }
+        }
+
+        private fun captureScreen(focusedOnly: Boolean): MultiWindowResult =
+            webViewNodeMerger.merge(
+                getFreshWindows(
+                    treeParser,
+                    accessibilityServiceProvider,
+                    nodeCache,
+                    focusedOnly = focusedOnly,
+                ),
+            )
+
+        private fun shouldEscalateToFull(
+            result: MultiWindowResult,
+            maxNodes: Int,
+        ): Boolean {
+            val visibleKeptNodes =
+                result.windows.sumOf { window ->
+                    countVisibleKeptNodes(window.tree)
+                }
+            return result.degraded ||
+                visibleKeptNodes == 0 ||
+                visibleKeptNodes < AUTO_MIN_VISIBLE_NODES ||
+                visibleKeptNodes >= maxNodes
+        }
+
+        private fun countVisibleKeptNodes(node: AccessibilityNodeData): Int {
+            val current = if (node.visible && compactTreeFormatter.shouldKeepNode(node)) 1 else 0
+            return current + node.children.sumOf(::countVisibleKeptNodes)
         }
 
         private fun buildFreshPageText(
@@ -287,6 +368,10 @@ class GetScreenStateHandler
                         "${toolNamePrefix}get_node_details to retrieve full values). Optionally includes a " +
                         "low-resolution screenshot (only request the screenshot when the node " +
                         "list alone is not sufficient to understand the screen layout). " +
+                        "The configured screen-state mode is used when mode is omitted; callers can " +
+                        "override it with mode=fast, mode=full, or mode=auto. Fast reads the focused " +
+                        "window, full reads all windows, and auto escalates when a fast result looks " +
+                        "incomplete. " +
                         "Includes a hierarchy section showing node nesting via indentation. " +
                         "Large screens are split into pages of 200 nodes: the response includes a " +
                         "'page:N/total' line and a cursor; call again with that cursor to fetch the " +
@@ -306,6 +391,26 @@ class GetScreenStateHandler
                                         )
                                         put("default", false)
                                     }
+                                }
+                                putJsonObject("mode") {
+                                    put("type", "string")
+                                    put(
+                                        "enum",
+                                        buildJsonArray {
+                                            add(JsonPrimitive(ScreenStateMode.FAST.wireValue))
+                                            add(JsonPrimitive(ScreenStateMode.FULL.wireValue))
+                                            add(JsonPrimitive(ScreenStateMode.AUTO.wireValue))
+                                        },
+                                    )
+                                    put("description", "fast, full, or auto screen-state inspection")
+                                    put("default", ScreenStateMode.AUTO.wireValue)
+                                }
+                                putJsonObject("max_nodes") {
+                                    put("type", "integer")
+                                    put("description", "Maximum visible nodes returned in fast mode")
+                                    put("default", FAST_MAX_NODES)
+                                    put("minimum", MIN_FAST_NODES)
+                                    put("maximum", MAX_FAST_NODES)
                                 }
                                 putJsonObject("cursor") {
                                     put("type", "string")
@@ -340,6 +445,11 @@ class GetScreenStateHandler
                 "note:a screenshot can only be requested on page 1 (call get_screen_state without " +
                     "a cursor / without specifying a page)."
 
+            internal const val FAST_MAX_NODES = 96
+            internal const val MIN_FAST_NODES = 20
+            internal const val MAX_FAST_NODES = 250
+            private const val AUTO_MIN_VISIBLE_NODES = 12
+
             internal fun noSuchPageMessage(
                 id: String,
                 page: Int,
@@ -373,6 +483,7 @@ fun registerScreenIntrospectionTools(
     webViewNodeMerger: WebViewNodeMerger,
     privacyToolGate: PrivacyToolGate,
     screenshotRedactor: ScreenshotRedactor,
+    settingsRepository: SettingsRepository,
     toolNamePrefix: String,
     perms: ToolPermissionsConfig,
 ) {
@@ -389,6 +500,7 @@ fun registerScreenIntrospectionTools(
             webViewNodeMerger,
             privacyToolGate,
             screenshotRedactor,
+            settingsRepository,
         ).register(
             registrar,
             toolNamePrefix,

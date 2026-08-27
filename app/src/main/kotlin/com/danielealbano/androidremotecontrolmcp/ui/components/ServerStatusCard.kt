@@ -56,7 +56,7 @@ fun ServerStatusCard(
             modifier = Modifier.padding(16.dp),
         ) {
             Text(
-                text = "Services Status",
+                text = stringResource(R.string.services_status),
                 style = MaterialTheme.typography.titleLarge,
             )
 
@@ -64,10 +64,12 @@ fun ServerStatusCard(
 
             // MCP Server row
             ServiceRow(
-                label = "MCP Server",
+                label = stringResource(R.string.service_mcp_server),
                 statusText = serverStatusToText(serverStatus),
                 statusColor = serverStatusToColor(serverStatus, isSystemInDarkTheme()),
-                buttonText = if (serverStatus is ServerStatus.Running) "Stop" else "Start",
+                buttonText = stringResource(
+                    if (serverStatus is ServerStatus.Running) R.string.server_action_stop else R.string.server_action_start,
+                ),
                 buttonEnabled = mcpStartStopButtonEnabled(serverStatus, startEnabled),
                 onButtonClick = if (serverStatus is ServerStatus.Running) onMcpStopClick else onMcpStartClick,
             )
@@ -76,10 +78,12 @@ fun ServerStatusCard(
 
             // Event Channel row
             ServiceRow(
-                label = "Event Channel",
+                label = stringResource(R.string.service_event_channel),
                 statusText = channelStatusToText(channelStatus, channelEnabled),
                 statusColor = channelStatusToColor(channelStatus, channelEnabled, isSystemInDarkTheme()),
-                buttonText = if (channelEnabled) "Stop" else "Start",
+                buttonText = stringResource(
+                    if (channelEnabled) R.string.server_action_stop else R.string.server_action_start,
+                ),
                 buttonEnabled = channelStartStopButtonEnabled(channelEnabled, startEnabled),
                 onButtonClick = if (channelEnabled) onChannelStopClick else onChannelStartClick,
             )

@@ -11,10 +11,14 @@ import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScrollDi
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
+import kotlinx.coroutines.delay
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import javax.inject.Inject
@@ -439,6 +443,132 @@ class ScrollTool
     }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// batch_touch
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Executes a short sequence of independent touch/system actions in one MCP call.
+ *
+ * This is intentionally limited to deterministic actions. It does not inspect the screen between
+ * steps; the Agent should use get_screen_state or wait_for_node when a condition must be checked.
+ */
+class BatchTouchTool
+    @Inject
+    constructor(
+        private val actionExecutor: ActionExecutor,
+    ) {
+        @Suppress("CyclomaticComplexity", "LongMethod", "ThrowsCount")
+        suspend fun execute(arguments: JsonObject?): CallToolResult {
+            val actions =
+                arguments?.get("actions") as? JsonArray
+                    ?: throw McpToolException.InvalidParams("Missing required parameter 'actions'")
+            if (actions.isEmpty() || actions.size > MAX_ACTIONS) {
+                throw McpToolException.InvalidParams(
+                    "actions must contain between 1 and $MAX_ACTIONS items",
+                )
+            }
+
+            val completed = mutableListOf<String>()
+            actions.forEachIndexed { index, element ->
+                val action =
+                    element as? JsonObject
+                        ?: throw McpToolException.InvalidParams("actions[$index] must be an object")
+                val type =
+                    action["type"]?.jsonPrimitive?.contentOrNull?.lowercase()
+                        ?: throw McpToolException.InvalidParams("actions[$index].type is required")
+
+                when (type) {
+                    "tap" -> {
+                        val x = McpToolUtils.requireFloat(action, "x")
+                        val y = McpToolUtils.requireFloat(action, "y")
+                        McpToolUtils.validateNonNegative(x, "x")
+                        McpToolUtils.validateNonNegative(y, "y")
+                        requireSuccess(index, actionExecutor.tap(x, y))
+                    }
+                    "swipe" -> {
+                        val x1 = McpToolUtils.requireFloat(action, "x1")
+                        val y1 = McpToolUtils.requireFloat(action, "y1")
+                        val x2 = McpToolUtils.requireFloat(action, "x2")
+                        val y2 = McpToolUtils.requireFloat(action, "y2")
+                        val duration = McpToolUtils.optionalLong(action, "duration", DEFAULT_SWIPE_MS)
+                        McpToolUtils.validateNonNegative(x1, "x1")
+                        McpToolUtils.validateNonNegative(y1, "y1")
+                        McpToolUtils.validateNonNegative(x2, "x2")
+                        McpToolUtils.validateNonNegative(y2, "y2")
+                        McpToolUtils.validatePositiveRange(duration, "duration", McpToolUtils.MAX_DURATION_MS)
+                        requireSuccess(index, actionExecutor.swipe(x1, y1, x2, y2, duration))
+                    }
+                    "back" -> requireSuccess(index, actionExecutor.pressBack())
+                    "home" -> requireSuccess(index, actionExecutor.pressHome())
+                    "wait" -> {
+                        val duration = McpToolUtils.optionalLong(action, "duration", 100L)
+                        if (duration !in 0L..MAX_WAIT_MS) {
+                            throw McpToolException.InvalidParams(
+                                "actions[$index].duration must be between 0 and $MAX_WAIT_MS ms",
+                            )
+                        }
+                        delay(duration)
+                    }
+                    else -> {
+                        throw McpToolException.InvalidParams(
+                            "Unsupported actions[$index].type '$type'. Use tap, swipe, back, home, or wait",
+                        )
+                    }
+                }
+                completed += type
+            }
+
+            return McpToolUtils.textResult(
+                "Batch completed: ${completed.size} actions (${completed.joinToString(", ")})",
+            )
+        }
+
+        private fun requireSuccess(
+            index: Int,
+            result: Result<Unit>,
+        ) {
+            if (result.isFailure) {
+                throw McpToolException.ActionFailed(
+                    "Batch action $index failed: ${result.exceptionOrNull()?.message ?: "unknown error"}",
+                )
+            }
+        }
+
+        fun register(
+            registrar: LoggedToolRegistrar,
+            toolNamePrefix: String,
+        ) {
+            registrar.addTool(
+                toolName = TOOL_NAME,
+                name = "$toolNamePrefix$TOOL_NAME",
+                description =
+                    "Executes up to $MAX_ACTIONS tap/swipe/back/home/wait actions in one call. " +
+                        "Prefer this for two or more deterministic actions to reduce MCP round trips. " +
+                        "It does not inspect the screen between steps.",
+                inputSchema =
+                    ToolSchema(
+                        properties =
+                            buildJsonObject {
+                                putJsonObject("actions") {
+                                    put("type", "array")
+                                    put("description", "Ordered deterministic actions")
+                                    putJsonObject("items") { put("type", "object") }
+                                }
+                            },
+                        required = listOf("actions"),
+                    ),
+            ) { request -> execute(request.arguments) }
+        }
+
+        companion object {
+            const val TOOL_NAME = "batch_touch"
+            private const val MAX_ACTIONS = 20
+            private const val MAX_WAIT_MS = 5000L
+            private const val DEFAULT_SWIPE_MS = 300L
+        }
+    }
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Registration function
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -456,4 +586,5 @@ fun registerTouchActionTools(
     if (perms.isToolEnabled(DoubleTapTool.TOOL_NAME)) DoubleTapTool(actionExecutor).register(registrar, toolNamePrefix)
     if (perms.isToolEnabled(SwipeTool.TOOL_NAME)) SwipeTool(actionExecutor).register(registrar, toolNamePrefix)
     if (perms.isToolEnabled(ScrollTool.TOOL_NAME)) ScrollTool(actionExecutor).register(registrar, toolNamePrefix)
+    if (perms.isToolEnabled(BatchTouchTool.TOOL_NAME)) BatchTouchTool(actionExecutor).register(registrar, toolNamePrefix)
 }

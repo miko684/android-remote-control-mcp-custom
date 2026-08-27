@@ -5,6 +5,7 @@ import android.view.accessibility.AccessibilityWindowInfo
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.ScreenStateMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.repository.OAuthClientRepository
@@ -267,6 +268,9 @@ object McpIntegrationTestHelper {
             WebViewNodeMerger(),
             deps.privacyToolGate,
             ScreenshotRedactor(),
+            mockk<SettingsRepository>(relaxed = true).also { repository ->
+                coEvery { repository.getServerConfig() } returns ServerConfig(screenStateMode = ScreenStateMode.FULL)
+            },
             toolNamePrefix,
             perms,
         )

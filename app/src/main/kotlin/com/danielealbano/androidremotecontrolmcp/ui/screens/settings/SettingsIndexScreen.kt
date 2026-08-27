@@ -89,6 +89,12 @@ private fun SettingsEntriesColumn(
             onClick = { onNavigate(SettingsRoute.Tunnel.route) },
         )
         SettingsEntry(
+            icon = Icons.Default.CellTower,
+            title = stringResource(R.string.settings_network_p2p_title),
+            subtitle = stringResource(R.string.settings_network_p2p_subtitle),
+            onClick = { onNavigate(SettingsRoute.NetworkP2p.route) },
+        )
+        SettingsEntry(
             icon = Icons.Default.Build,
             title = stringResource(R.string.settings_mcp_tools_title),
             subtitle = stringResource(R.string.settings_mcp_tools_subtitle),
@@ -108,7 +114,7 @@ private fun SettingsEntriesColumn(
         )
         SettingsEntry(
             icon = Icons.Default.CellTower,
-            title = "Event Channel",
+            title = stringResource(R.string.event_channel_title),
             subtitle = stringResource(R.string.event_channel_subtitle),
             onClick = { onNavigate(SettingsRoute.ChannelSettings.route) },
         )

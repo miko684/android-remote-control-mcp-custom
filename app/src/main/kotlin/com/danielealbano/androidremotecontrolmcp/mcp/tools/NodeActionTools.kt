@@ -647,12 +647,13 @@ internal fun getFreshWindows(
     treeParser: AccessibilityTreeParser,
     accessibilityServiceProvider: AccessibilityServiceProvider,
     nodeCache: AccessibilityNodeCache,
+    focusedOnly: Boolean = false,
 ): MultiWindowResult =
     // Serialize the entire clear+read+populate critical section against concurrent MCP requests:
     // clearing the shared framework node cache mid-traversal of another request would yield a torn
     // tree and flaky node-id resolution. See AccessibilityTreeLock.
     synchronized(AccessibilityTreeLock.monitor) {
-        getFreshWindowsLocked(treeParser, accessibilityServiceProvider, nodeCache)
+        getFreshWindowsLocked(treeParser, accessibilityServiceProvider, nodeCache, focusedOnly)
     }
 
 @Suppress("LongMethod", "NestedBlockDepth", "ThrowsCount")
@@ -660,6 +661,7 @@ private fun getFreshWindowsLocked(
     treeParser: AccessibilityTreeParser,
     accessibilityServiceProvider: AccessibilityServiceProvider,
     nodeCache: AccessibilityNodeCache,
+    focusedOnly: Boolean,
 ): MultiWindowResult {
     if (!accessibilityServiceProvider.isReady()) {
         throw McpToolException.PermissionDenied(
@@ -692,7 +694,17 @@ private fun getFreshWindowsLocked(
             val currentActivityName = accessibilityServiceProvider.getCurrentActivityName()
             val windowDataList = mutableListOf<WindowData>()
 
-            for (window in accessibilityWindows) {
+            // Fast screen-state reads normally need only the focused window. This avoids parsing
+            // the IME, notification shade, and hidden application windows on every Agent turn.
+            // Keep a deterministic fallback for devices that do not report focus correctly.
+            val windowsToParse =
+                if (focusedOnly) {
+                    accessibilityWindows.filter { it.isFocused }.ifEmpty { accessibilityWindows.take(1) }
+                } else {
+                    accessibilityWindows
+                }
+
+            for (window in windowsToParse) {
                 val rootNode = window.root ?: continue
 
                 // Force the accessibility framework to re-query the underlying

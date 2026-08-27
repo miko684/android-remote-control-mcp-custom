@@ -33,6 +33,10 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  *   auto-generates a token.
  * @property publicUrlOverride Optional public base URL that pins the host used for OAuth metadata and
  *   share links (empty = auto-detect from the request).
+ * @property p2pEnabled Whether direct UDP/STUN connectivity is enabled.
+ * @property stunServers Configured STUN servers in `host:port` form.
+ * @property groupPeers Saved peer devices used by group-control tools.
+ * @property screenStateMode Default screen-state inspection mode used by get_screen_state.
  */
 data class ServerConfig(
     val port: Int = DEFAULT_PORT,
@@ -58,6 +62,10 @@ data class ServerConfig(
     val publicUrlOverride: String = "",
     val toolPermissionsConfig: ToolPermissionsConfig = ToolPermissionsConfig(),
     val privacyModeConfig: PrivacyModeConfig = PrivacyModeConfig(),
+    val p2pEnabled: Boolean = true,
+    val stunServers: List<String> = DEFAULT_STUN_SERVERS,
+    val groupPeers: List<GroupPeer> = emptyList(),
+    val screenStateMode: ScreenStateMode = ScreenStateMode.AUTO,
 ) {
     companion object {
         /** Default server port. */
@@ -95,5 +103,13 @@ data class ServerConfig(
 
         /** Pattern for valid device slug characters (letters, digits, underscores). */
         val DEVICE_SLUG_PATTERN = Regex("^[a-zA-Z0-9_]*$")
+
+        /** Conservative public defaults; users can replace these from the Network & P2P screen. */
+        val DEFAULT_STUN_SERVERS =
+            listOf(
+                "stun.l.google.com:19302",
+                "stun.cloudflare.com:3478",
+                "derp13c.tailscale.com:3478",
+            )
     }
 }

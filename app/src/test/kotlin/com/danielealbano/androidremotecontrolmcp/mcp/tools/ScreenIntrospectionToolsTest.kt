@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.danielealbano.androidremotecontrolmcp.data.model.ScreenshotData
+import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.ScreenStateMode
+import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeCache
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeData
@@ -55,6 +58,7 @@ class ScreenIntrospectionToolsTest {
     private lateinit var mockNodeCache: AccessibilityNodeCache
     private lateinit var mockRootNode: AccessibilityNodeInfo
     private lateinit var mockWindowInfo: AccessibilityWindowInfo
+    private lateinit var mockSettingsRepository: SettingsRepository
 
     @BeforeEach
     fun setUp() {
@@ -67,6 +71,8 @@ class ScreenIntrospectionToolsTest {
         mockNodeCache = mockk<AccessibilityNodeCache>(relaxed = true)
         mockRootNode = mockk<AccessibilityNodeInfo>(relaxed = true)
         mockWindowInfo = mockk<AccessibilityWindowInfo>(relaxed = true)
+        mockSettingsRepository = mockk<SettingsRepository>(relaxed = true)
+        coEvery { mockSettingsRepository.getServerConfig() } returns ServerConfig(screenStateMode = ScreenStateMode.FULL)
         // countKeptNodes (an extension fn) walks the tree via shouldKeepNode; stub it on the strict
         // formatter mock so every existing test's small tree counts as <=200 nodes and stays on the
         // single-page (formatMultiWindow) path. Pagination tests below use a real CompactTreeFormatter.
@@ -170,6 +176,7 @@ class ScreenIntrospectionToolsTest {
                     WebViewNodeMerger(),
                     PrivacyToolTestDoubles.passthroughGate(),
                     PrivacyToolTestDoubles.screenshotRedactor(),
+                    mockSettingsRepository,
                 )
         }
 
@@ -184,6 +191,30 @@ class ScreenIntrospectionToolsTest {
                 assertEquals(1, result.content.size)
                 val textContent = result.content[0] as TextContent
                 assertEquals(sampleCompactOutput, stripUntrustedWarning(textContent.text))
+            }
+
+        @Test
+        @DisplayName("auto mode escalates a sparse fast result to full mode")
+        fun autoModeEscalatesSparseFastResultToFullMode() =
+            runTest {
+                setupReadyService()
+                val params = buildJsonObject { put("mode", ScreenStateMode.AUTO.wireValue) }
+
+                val result = handler.execute(params)
+
+                assertEquals(sampleCompactOutput, stripUntrustedWarning((result.content[0] as TextContent).text))
+                verify(exactly = 2) { mockAccessibilityServiceProvider.getAccessibilityWindows() }
+            }
+
+        @Test
+        @DisplayName("rejects an unknown screen-state mode")
+        fun rejectsUnknownScreenStateMode() =
+            runTest {
+                val params = buildJsonObject { put("mode", "turbo") }
+
+                val exception = assertThrows<McpToolException.InvalidParams> { handler.execute(params) }
+
+                assertTrue(exception.message!!.contains("fast"))
             }
 
         @Test
@@ -479,6 +510,7 @@ class ScreenIntrospectionToolsTest {
                     WebViewNodeMerger(),
                     PrivacyToolTestDoubles.passthroughGate(),
                     PrivacyToolTestDoubles.screenshotRedactor(),
+                    mockSettingsRepository,
                 )
         }
 

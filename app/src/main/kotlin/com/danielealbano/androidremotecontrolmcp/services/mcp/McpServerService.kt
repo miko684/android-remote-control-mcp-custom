@@ -32,6 +32,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerAppManagement
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCameraTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerFileTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerGestureTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerGroupControlTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerIntentTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerLocationTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerNodeActionTools
@@ -63,6 +64,7 @@ import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatch
 import com.danielealbano.androidremotecontrolmcp.services.location.LocationProvider
 import com.danielealbano.androidremotecontrolmcp.services.notifications.McpNotificationListenerService
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProvider
+import com.danielealbano.androidremotecontrolmcp.services.p2p.P2pConnectivityService
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenCaptureProvider
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotAnnotator
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotEncoder
@@ -179,6 +181,8 @@ class McpServerService : Service() {
     @Inject lateinit var pseudonymStore: PseudonymStore
 
     @Inject lateinit var nerCache: NerCache
+
+    @Inject lateinit var p2pConnectivityService: P2pConnectivityService
 
     /** Config of the currently running server; used to build capability-link base URLs. */
     @Volatile
@@ -322,8 +326,20 @@ class McpServerService : Service() {
                             geoIpResolver = geoIpResolver,
                         ),
                     serverLog = serverLogRepository,
+                    actionExecutor = actionExecutor,
+                    p2pConnectivityService = p2pConnectivityService,
                 )
             mcpServer?.start()
+
+            // STUN/UDP is best-effort. The authenticated HTTP MCP server remains available when
+            // UDP is blocked, the NAT is symmetric, or the bearer token is disabled.
+            if (config.bearerTokenEnabled && config.bearerToken.isNotBlank()) {
+                try {
+                    p2pConnectivityService.start(config.bearerToken)
+                } catch (e: Exception) {
+                    Log.w(TAG, "P2P startup failed; HTTP server remains available", e)
+                }
+            }
 
             // Warm the geolocation DB off the request path so the first /authorize doesn't pay the
             // one-time gzip-inflate + mmap cost. Best-effort; a failure just leaves it lazy.
@@ -472,11 +488,13 @@ class McpServerService : Service() {
             webViewNodeMerger,
             privacyToolGate,
             screenshotRedactor,
+            settingsRepository,
             toolNamePrefix,
             perms,
         )
         registerSystemActionTools(registrar, actionExecutor, accessibilityServiceProvider, toolNamePrefix, perms)
         registerTouchActionTools(registrar, actionExecutor, toolNamePrefix, perms)
+        registerGroupControlTools(registrar, p2pConnectivityService, settingsRepository, toolNamePrefix, perms)
         registerGestureTools(registrar, actionExecutor, toolNamePrefix, perms)
         registerNodeActionTools(
             registrar,
@@ -535,6 +553,7 @@ class McpServerService : Service() {
     }
 
     override fun onDestroy() {
+        p2pConnectivityService.stop()
         screenStateSnapshotCache.clear()
         // Release the Privacy Mode model and clear session-scoped pseudonym/NER caches (never persisted).
         privacyModeManager.shutdown()

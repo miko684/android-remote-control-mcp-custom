@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ChannelViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,10 +67,10 @@ fun ChannelSettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Event Channel") },
+                title = { Text(stringResource(R.string.event_channel_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.navigation_back))
                     }
                 },
             )
@@ -81,7 +83,7 @@ fun ChannelSettingsScreen(
                 OutlinedTextField(
                     value = endpointUrlInput,
                     onValueChange = { viewModel.updateEndpointUrl(it) },
-                    label = { Text("Endpoint URL") },
+                    label = { Text(stringResource(R.string.event_channel_endpoint_url)) },
                     isError = endpointUrlError != null,
                     supportingText = endpointUrlError?.let { { Text(it) } },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -92,7 +94,7 @@ fun ChannelSettingsScreen(
                 OutlinedTextField(
                     value = authTokenInput,
                     onValueChange = { viewModel.updateAuthToken(it) },
-                    label = { Text("Auth Token") },
+                    label = { Text(stringResource(R.string.event_channel_auth_token)) },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     singleLine = true,
                     keyboardOptions =
@@ -111,18 +113,20 @@ fun ChannelSettingsScreen(
                             IconButton(onClick = { tokenVisible = !tokenVisible }) {
                                 Icon(
                                     if (tokenVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    contentDescription = if (tokenVisible) "Hide" else "Show",
+                                    contentDescription = stringResource(
+                                        if (tokenVisible) R.string.event_channel_hide else R.string.event_channel_show,
+                                    ),
                                 )
                             }
                             IconButton(
                                 onClick = { clipboardManager.setText(AnnotatedString(authTokenInput)) },
                             ) {
-                                Icon(Icons.Default.ContentCopy, contentDescription = "Copy")
+                                Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.event_channel_copy))
                             }
                             IconButton(
                                 onClick = { viewModel.generateNewAuthToken() },
                             ) {
-                                Icon(Icons.Default.Refresh, contentDescription = "Generate new")
+                                Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.event_channel_generate_new))
                             }
                         }
                     },
@@ -130,8 +134,8 @@ fun ChannelSettingsScreen(
             }
             item {
                 ListItem(
-                    headlineContent = { Text("Auto-start at boot") },
-                    supportingContent = { Text("Start event channel when device boots") },
+                    headlineContent = { Text(stringResource(R.string.event_channel_auto_start_title)) },
+                    supportingContent = { Text(stringResource(R.string.event_channel_auto_start_subtitle)) },
                     trailingContent = {
                         Switch(
                             checked = config.enabled,
@@ -142,13 +146,13 @@ fun ChannelSettingsScreen(
             }
             item {
                 Text(
-                    "Event Sources",
+                    stringResource(R.string.event_channel_sources),
                     modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp),
                 )
             }
             item {
                 ListItem(
-                    headlineContent = { Text("Notification Events") },
+                    headlineContent = { Text(stringResource(R.string.event_channel_notification_events)) },
                     leadingContent = { Icon(Icons.Default.Notifications, contentDescription = null) },
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -165,7 +169,7 @@ fun ChannelSettingsScreen(
             }
             item {
                 ListItem(
-                    headlineContent = { Text("WiFi Events") },
+                    headlineContent = { Text(stringResource(R.string.event_channel_wifi_events)) },
                     leadingContent = { Icon(Icons.Default.Wifi, contentDescription = null) },
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {

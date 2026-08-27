@@ -180,7 +180,7 @@ Protocol-level errors (parse errors, invalid requests) are handled automatically
 
 ### `android_get_screen_state`
 
-Returns the consolidated current screen state: screen dimensions and a compact filtered flat TSV list of UI nodes from **all on-screen windows** (including system dialogs, permission popups, and IME keyboards). Optionally includes an annotated low-resolution screenshot with bounding boxes and node ID labels.
+Returns the consolidated current screen state: screen dimensions and a compact filtered flat TSV list of UI nodes. The configured screen-state mode (Settings → General) is used when `mode` is omitted. `fast` reads the focused window, `full` reads all on-screen windows, and `auto` starts with `fast` and escalates to `full` when the result looks incomplete. Optionally includes an annotated low-resolution screenshot with bounding boxes and node ID labels.
 
 Uses Android's multi-window accessibility API (`getWindows()`) to enumerate all interactive windows. Falls back to single-window mode via `rootInActiveWindow` when the multi-window API is unavailable (degraded mode).
 
@@ -195,6 +195,19 @@ Replaces the previous `get_accessibility_tree`, `capture_screenshot`, `get_curre
       "type": "boolean",
       "description": "Include a low-resolution screenshot. Only request when the UI node list is not sufficient.",
       "default": false
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["fast", "full", "auto"],
+      "description": "Override the configured screen-state mode for this request",
+      "default": "auto"
+    },
+    "max_nodes": {
+      "type": "integer",
+      "description": "Maximum visible nodes returned in fast mode",
+      "default": 96,
+      "minimum": 20,
+      "maximum": 250
     }
   },
   "required": []

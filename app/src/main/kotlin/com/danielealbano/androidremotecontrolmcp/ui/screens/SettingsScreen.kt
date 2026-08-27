@@ -14,6 +14,7 @@ import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.AccessSetti
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.ChannelSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.GeneralSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.McpToolsSettingsScreen
+import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.NetworkP2pSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.NotificationFilterScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.OAuthClientsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.PermissionsSettingsScreen
@@ -78,6 +79,9 @@ fun SettingsScreen(
         }
         composable(SettingsRoute.Tunnel.route) {
             TunnelSettingsScreen(onBack = { navController.popBackStack() }, viewModel = viewModel)
+        }
+        composable(SettingsRoute.NetworkP2p.route) {
+            NetworkP2pSettingsScreen(onBack = { navController.popBackStack() })
         }
         composable(SettingsRoute.McpTools.route) {
             McpToolsSettingsScreen(

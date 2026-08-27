@@ -365,6 +365,74 @@ internal fun CompactTreeFormatter.countKeptNodes(result: MultiWindowResult): Int
 }
 
 /**
+ * Formats a bounded, actionable view of the focused screen.
+ *
+ * The normal formatter is intentionally lossless and paginated. That is useful for debugging,
+ * but expensive for an Agent that only needs to decide the next tap. Fast mode keeps visible
+ * nodes, prioritizes controls and inputs, and omits the hierarchy block.
+ */
+internal fun CompactTreeFormatter.formatFastMultiWindow(
+    result: MultiWindowResult,
+    screenInfo: ScreenInfo,
+    maxNodes: Int,
+): String {
+    val limit = maxNodes.coerceIn(20, 250)
+    val sb = StringBuilder()
+    if (result.degraded) sb.appendLine(CompactTreeFormatter.DEGRADATION_NOTE)
+    sb.appendLine("note:FAST screen state; only the focused window and visible actionable nodes are returned")
+    sb.appendLine(
+        "screen:${screenInfo.width}x${screenInfo.height} " +
+            "density:${screenInfo.densityDpi} orientation:${screenInfo.orientation}",
+    )
+
+    var remaining = limit
+    for (windowData in result.windows.sortedByDescending { it.focused }) {
+        if (remaining <= 0) break
+        val nodes = ArrayList<AccessibilityNodeData>()
+        collectFastNodes(windowData.tree, nodes)
+        val selected =
+            nodes
+                .sortedWith(
+                    compareByDescending<AccessibilityNodeData> { fastNodePriority(it) }
+                        .thenBy { it.bounds.top }
+                        .thenBy { it.bounds.left },
+                )
+                .take(remaining)
+        if (selected.isEmpty()) continue
+
+        sb.appendLine(this.buildWindowHeader(windowData))
+        sb.appendLine(CompactTreeFormatter.HEADER)
+        selected.forEach { this.appendElementRow(sb, it) }
+        remaining -= selected.size
+    }
+
+    if (remaining == limit) {
+        sb.appendLine("note:no visible actionable nodes found")
+    }
+    return sb.toString().trimEnd('\n')
+}
+
+private fun CompactTreeFormatter.collectFastNodes(
+    node: AccessibilityNodeData,
+    output: MutableList<AccessibilityNodeData>,
+) {
+    if (shouldKeepNode(node) && node.visible) output += node
+    node.children.forEach { collectFastNodes(it, output) }
+}
+
+private fun fastNodePriority(node: AccessibilityNodeData): Int =
+    when {
+        node.editable -> 100
+        node.clickable -> 95
+        node.longClickable -> 90
+        node.scrollable -> 85
+        !node.resourceId.isNullOrEmpty() -> 60
+        !node.contentDescription.isNullOrEmpty() -> 50
+        !node.text.isNullOrEmpty() -> 40
+        else -> 0
+    }
+
+/**
  * Formats a single page (1-based [page]) of [snapshot] as a compact string.
  *
  * The header/notes/window-header/TSV-row/hierarchy formats are IDENTICAL to

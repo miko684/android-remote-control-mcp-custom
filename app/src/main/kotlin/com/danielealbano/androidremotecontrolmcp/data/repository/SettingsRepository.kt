@@ -5,9 +5,11 @@ import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinPermissions
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
 import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
+import com.danielealbano.androidremotecontrolmcp.data.model.GroupPeer
 import com.danielealbano.androidremotecontrolmcp.data.model.PlaceholderFormat
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.RedactionMode
+import com.danielealbano.androidremotecontrolmcp.data.model.ScreenStateMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.StorageLocation
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
@@ -78,6 +80,18 @@ interface SettingsRepository : EventChannelSettings {
 
     /** Updates the optional public-URL override (empty = auto-detect from the request). */
     suspend fun updatePublicUrlOverride(url: String)
+
+    /** Enables or disables the direct UDP/STUN path. */
+    suspend fun updateP2pEnabled(enabled: Boolean)
+
+    /** Replaces the configured STUN server list. */
+    suspend fun updateStunServers(servers: List<String>)
+
+    /** Replaces the saved group-control peer list. */
+    suspend fun updateGroupPeers(peers: List<GroupPeer>)
+
+    /** Updates the default get_screen_state inspection mode. */
+    suspend fun updateScreenStateMode(mode: ScreenStateMode)
 
     /**
      * Validates a public-URL override.
