@@ -124,16 +124,17 @@ On the token efficiency side, ADB-based tools typically return raw `uiautomator`
 
 ### Current downloadable build
 
-The current repository Release is a **pre-release GMS listener build**:
+The current repository Release is a formal, non-pre-release release with GMS and FOSS Android artifacts:
 
-- [Download `android-remote-control-mcp-gms-release-listener.apk`](https://github.com/miko684/codex-control-android-mcp/releases/download/v0.0.0-dev.1/android-remote-control-mcp-gms-release-listener.apk)
+- [Download GMS Debug APK](https://github.com/miko684/codex-control-android-mcp/releases/download/v0.0.0-dev.1/android-remote-control-mcp-gms-debug.apk)
+- [Download FOSS Release APK (debug-signed)](https://github.com/miko684/codex-control-android-mcp/releases/download/v0.0.0-dev.1/android-remote-control-mcp-foss-release-debug-signed.apk)
 - [View Release `v0.0.0-dev.1`](https://github.com/miko684/codex-control-android-mcp/releases/tag/v0.0.0-dev.1)
 
-This APK is intended for **Android 13 (API 33) or newer** devices with Google Mobile Services. Its embedded `versionName` is `0.0.0-dev+1bddeab`; it is not a stable production release. The APK was uploaded manually to the Release, so its filename includes `listener` even though it is the normal Android Remote Control MCP application package.
+Both artifacts require **Android 13 (API 33) or newer**. The GMS APK targets devices with Google Mobile Services and has embedded `versionName` `1.11.1-dev.24+e1778f6`. The FOSS APK is built from the current source tree without Google Mobile Services and is signed with the local Android debug keystore for testing. The GitHub Release is formal, but these are not production-signed builds.
 
 ### Build flavors
 
-The source supports two distribution flavors. A future Release may publish one or both of them; do not assume every Release contains both files:
+The source supports two distribution flavors. Check the specific Release assets when choosing a download:
 
 - **GMS** (`…-gms-release.apk`) — includes Google Play Services integration for location and geofencing. Use it on standard devices/emulators that ship with Google services.
 - **FOSS** (`…-foss-release.apk`) — has **no dependency on Google Mobile Services**. Use it on de-Googled ROMs or devices where Google services are unavailable; location uses Android framework APIs and GMS-only geofencing is excluded.
@@ -152,7 +153,7 @@ If unsure, the GMS build is the right choice for a typical phone with the Play S
 2. Connect your phone via USB (with USB Debugging enabled)
 3. Install the downloaded APK:
 ```bash
-adb install android-remote-control-mcp-gms-release-listener.apk
+adb install android-remote-control-mcp-gms-debug.apk
 ```
 
 ### Option C: Build from sources

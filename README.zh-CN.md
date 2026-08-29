@@ -78,12 +78,13 @@ Android Remote Control MCP 是一个运行在 Android 设备上的 MCP（Model C
 
 ### 当前可下载版本
 
-当前仓库提供的是一个 **预发布 GMS listener APK**：
+当前仓库的 Release 已正式发布（不是 Pre-release），包含 GMS 和 FOSS 两个 Android 构建版本：
 
-- [下载 APK](https://github.com/miko684/codex-control-android-mcp/releases/download/v0.0.0-dev.1/android-remote-control-mcp-gms-release-listener.apk)
+- [下载 GMS Debug APK](https://github.com/miko684/codex-control-android-mcp/releases/download/v0.0.0-dev.1/android-remote-control-mcp-gms-debug.apk)
+- [下载 FOSS Release APK（debug 签名）](https://github.com/miko684/codex-control-android-mcp/releases/download/v0.0.0-dev.1/android-remote-control-mcp-foss-release-debug-signed.apk)
 - [查看 Release v0.0.0-dev.1](https://github.com/miko684/codex-control-android-mcp/releases/tag/v0.0.0-dev.1)
 
-该 APK 要求 Android 13（API 33）或更高版本，并适用于带 Google Mobile Services 的设备。APK 内置 `versionName` 为 `0.0.0-dev+1bddeab`，不是稳定生产版本。
+两个 APK 都要求 Android 13（API 33）或更高版本。GMS APK 适用于带 Google Mobile Services 的设备，内置 `versionName` 为 `1.11.1-dev.24+e1778f6`。FOSS APK 根据当前源代码构建，不依赖 Google Mobile Services，并使用本机 Android debug keystore 签名用于测试。GitHub Release 本身是正式 Release，但这些 APK 不是生产签名版本。
 
 ### GMS 和 FOSS 构建
 
@@ -92,7 +93,7 @@ Android Remote Control MCP 是一个运行在 Android 设备上的 MCP（Model C
 - **GMS**：包含 Google Play Services 的位置和地理围栏集成，适用于带 Google 服务的标准设备。
 - **FOSS**：不依赖 Google Mobile Services；位置功能使用 Android framework API，并排除 GMS 专属的地理围栏实现。
 
-不要假设每个 Release 都同时提供 GMS 和 FOSS APK，请以具体 Release 中的附件为准。
+下载时请以具体 Release 中的附件为准。
 
 ### 直接在手机安装
 
@@ -103,7 +104,7 @@ Android Remote Control MCP 是一个运行在 Android 设备上的 MCP（Model C
 ### 使用 ADB 安装
 
 ```bash
-adb install android-remote-control-mcp-gms-release-listener.apk
+adb install android-remote-control-mcp-gms-debug.apk
 ```
 
 ### 构建变体和包名
