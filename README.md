@@ -1,5 +1,7 @@
 # Android Remote Control MCP
 
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 [![CI](https://github.com/miko684/codex-control-android-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/miko684/codex-control-android-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -157,7 +159,7 @@ adb install android-remote-control-mcp-gms-release-listener.apk
 
 ```bash
 git clone https://github.com/miko684/codex-control-android-mcp.git
-cd android-remote-control-mcp
+cd codex-control-android-mcp
 make build          # GMS debug APK
 make build-foss     # FOSS debug APK
 make build-release  # GMS + FOSS release APKs
