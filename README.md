@@ -1,11 +1,13 @@
 # Android Remote Control MCP
 
-[![CI](https://github.com/danielealbano/android-remote-control-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/danielealbano/android-remote-control-mcp/actions/workflows/ci.yml)
+[![CI](https://github.com/miko684/codex-control-android-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/miko684/codex-control-android-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 An Android application that runs as an **MCP (Model Context Protocol) server**, enabling AI models to **fully control an Android device** remotely using accessibility services and screenshot capture.
 
-The app runs directly on your Android device (or emulator) and exposes an HTTP server (with optional HTTPS) implementing the MCP protocol. AI models like Claude can connect to it and interact with any app on the device — reading UI elements, tapping buttons, typing text, swiping, capturing screenshots, managing files, launching apps, and more.
+The app runs directly on your Android device (or emulator) and exposes an HTTP server (with optional HTTPS) implementing the MCP protocol. AI clients such as Claude, ChatGPT, and other MCP-compatible tools can connect to it and interact with any app on the device — reading UI elements, tapping buttons, typing text, swiping, capturing screenshots, managing files, launching apps, and more.
+
+This repository is the `miko684/codex-control-android-mcp` build of the project. The source tree currently contains the Android app, the GMS/FOSS build flavors, the MCP tool reference, and the CI workflows used to build debug and release APKs.
 
 > **Warning:** This software is provided "as-is" without warranty of any kind, for **research and educational purposes only**. The authors do not condone the use of this tool for any illegal, unauthorized, or unethical activities. Users are solely responsible for ensuring their use complies with all applicable laws and regulations. By using this software, you agree to use it responsibly and at your own risk.
 
@@ -59,30 +61,40 @@ The app runs directly on your Android device (or emulator) and exposes an HTTP s
 - Auto-start on boot
 - Remote access tunnels via Cloudflare Quick Tunnels or ngrok (public HTTPS URL)
 
-### 57 MCP Tools across 14 Categories
+### 59 MCP Tools across 14 Categories
 
-Screen introspection, system actions, touch actions, gestures, node actions, text input, utilities, file operations, app management, camera, intents, notifications, location, and sharing.
+Screen introspection, system actions, touch actions, gestures, node actions, text input, utilities, file operations, app management, camera, intents, notifications, location, and sharing. The current branch also adds `android_batch_touch` and the experimental `android_group_broadcast_touch` tool.
+
+`android_get_screen_state` supports three read modes: `fast` (focused window), `full` (all on-screen windows), and `auto` (starts fast and escalates when the result looks incomplete). The default mode is configurable from **Settings → General**, and can be overridden per request.
 
 All tool names use the `android_` prefix by default (e.g., `android_tap`). When a device slug is configured (e.g., `pixel7`), the prefix becomes `android_pixel7_` (e.g., `android_pixel7_tap`).
 
-See [docs/MCP_TOOLS.md](docs/MCP_TOOLS.md) for the full tool reference with input/output schemas and examples.
+See [docs/MCP_TOOLS.md](docs/MCP_TOOLS.md) for the 57 standard tool schemas and examples. The two experimental group-control tools are described in [docs/P2P_GROUP_CONTROL.md](docs/P2P_GROUP_CONTROL.md).
 
 ### Android App
 - Material Design 3 UI with tabbed layout (Server / Settings / About) and dark mode
 - Server status monitoring (running/stopped) with permission warning banner
 - Connection info display (IP, port, token, tunnel URL)
 - Per-tool and per-parameter permissions (enable/disable individual MCP tools)
-- Permission management (Accessibility, Notifications, Camera, Microphone)
+- Configurable screen-state mode: Fast, Full, or Auto
+- Permission management (Accessibility, Notification Listener, Notifications, Camera, Microphone, and Location)
 - Remote access tunnel configuration (Cloudflare / ngrok)
+- Network & P2P settings with STUN server configuration and saved peer devices
 - Storage location management (automatic locations + SAF authorization for file tools)
 - Server log viewer (MCP tool calls, tunnel events)
 - Headless setup via ADB (configure, grant permissions, start/stop server without UI)
+
+### Experimental multi-device control
+
+`android_batch_touch` executes a deterministic sequence of touch and navigation actions on the current device. `android_group_broadcast_touch` sends the same sequence to multiple saved or explicitly supplied peer devices. Group control tries authenticated STUN/UDP direct connectivity first and falls back to authenticated HTTP when direct connectivity is unavailable.
+
+This is coordinate-based deterministic control: it does not inspect each peer's screen or automatically adapt to different layouts, resolutions, or current pages. Use it only with devices and networks you control. See [docs/P2P_GROUP_CONTROL.md](docs/P2P_GROUP_CONTROL.md) for the request format and limitations.
 
 ### Comparison with Alternatives
 
 | Feature | This project | [mobile-mcp] | [Android-MCP] | [android-mcp-server] | [adb-mcp] | [droidrun-mcp] |
 |---------|:-:|:-:|:-:|:-:|:-:|:-:|
-| MCP tools | 57 | 21 | 11 | 5 | 10 | 11 |
+| MCP tools | 59 | 21 | 11 | 5 | 10 | 11 |
 | Runs on the phone (no ADB) | :white_check_mark: | :x: | :x: | :x: | :x: | :x: |
 | Action latency | 10-100 ms | 1-4 s | 1-4 s | 1-4 s | 1-4 s | 1-4 s |
 | Works over the internet | :white_check_mark: | :x: | :x: | :x: | :x: | :x: |
@@ -108,40 +120,61 @@ On the token efficiency side, ADB-based tools typically return raw `uiautomator`
 
 ## Install
 
-### Which build to download: GMS or FOSS
+### Current downloadable build
 
-Each release provides two flavors of the APK — pick the one that matches your device:
+The current repository Release is a **pre-release GMS listener build**:
 
-- **GMS** (`…-gms-release.apk`) — the full build. **Requires Google Mobile Services (Google Play Services)** installed on the phone. Choose this on standard devices/emulators that ship with Google services.
-- **FOSS** (`…-foss-release.apk`) — a Google-free build with **no dependency on Google Mobile Services**. Works on **any** Android phone, including de-Googled ROMs and devices where Google services are unavailable.
+- [Download `android-remote-control-mcp-gms-release-listener.apk`](https://github.com/miko684/codex-control-android-mcp/releases/download/v0.0.0-dev.1/android-remote-control-mcp-gms-release-listener.apk)
+- [View Release `v0.0.0-dev.1`](https://github.com/miko684/codex-control-android-mcp/releases/tag/v0.0.0-dev.1)
+
+This APK is intended for **Android 13 (API 33) or newer** devices with Google Mobile Services. Its embedded `versionName` is `0.0.0-dev+1bddeab`; it is not a stable production release. The APK was uploaded manually to the Release, so its filename includes `listener` even though it is the normal Android Remote Control MCP application package.
+
+### Build flavors
+
+The source supports two distribution flavors. A future Release may publish one or both of them; do not assume every Release contains both files:
+
+- **GMS** (`…-gms-release.apk`) — includes Google Play Services integration for location and geofencing. Use it on standard devices/emulators that ship with Google services.
+- **FOSS** (`…-foss-release.apk`) — has **no dependency on Google Mobile Services**. Use it on de-Googled ROMs or devices where Google services are unavailable; location uses Android framework APIs and GMS-only geofencing is excluded.
 
 If unsure, the GMS build is the right choice for a typical phone with the Play Store.
 
 ### Option A: Download on your phone (easiest)
 
-1. Open the [Releases](https://github.com/danielealbano/android-remote-control-mcp/releases) page on your phone's browser
+1. Open the [Releases](https://github.com/miko684/codex-control-android-mcp/releases) page on your phone's browser
 2. Download the APK from the latest release
 3. Open the downloaded APK and follow the prompts to install it (you may need to allow installation from unknown sources)
 
 ### Option B: Download on your PC and install via ADB
 
-1. Download the APK from the [Releases](https://github.com/danielealbano/android-remote-control-mcp/releases) page
+1. Download the APK from the [Releases](https://github.com/miko684/codex-control-android-mcp/releases) page
 2. Connect your phone via USB (with USB Debugging enabled)
-3. Install the APK (use the GMS or FOSS file you downloaded):
+3. Install the downloaded APK:
 ```bash
-adb install android-remote-control-mcp-<version>-gms-release.apk
+adb install android-remote-control-mcp-gms-release-listener.apk
 ```
 
 ### Option C: Build from sources
 
 ```bash
-git clone https://github.com/danielealbano/android-remote-control-mcp.git
+git clone https://github.com/miko684/codex-control-android-mcp.git
 cd android-remote-control-mcp
-make build
-make install  # installs on connected device/emulator
+make build          # GMS debug APK
+make build-foss     # FOSS debug APK
+make build-release  # GMS + FOSS release APKs
+make install        # installs the GMS debug APK on a connected device/emulator
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for full build requirements and instructions.
+
+### Build variants and application IDs
+
+| Variant | Application ID | Google Mobile Services | Intended use |
+|---------|----------------|------------------------|--------------|
+| `gmsDebug` | `com.danielealbano.androidremotecontrolmcp.gms.debug` | Required for GMS-only features | Local development and testing |
+| `fossDebug` | `com.danielealbano.androidremotecontrolmcp.foss.debug` | Not required | FOSS/de-Googled development and testing |
+| `gmsRelease` / `fossRelease` | `com.danielealbano.androidremotecontrolmcp` | Depends on flavor | Distribution builds |
+
+The release flavors intentionally share the same application ID; debug flavors have suffixes so they can be installed side by side. The GMS flavor provides Google Play Services location and geofencing. The FOSS flavor uses Android framework location APIs and excludes GMS-only geofencing.
 
 ---
 
@@ -333,9 +366,13 @@ The bearer token is shown in the app's connection info and can be copied directl
 | Bearer Token | Enabled, auto-generated UUID | Static token for MCP requests (Settings → Access). Enforcement is set by the Bearer toggle, not by clearing the value. |
 | OAuth | Enabled | Self-contained OAuth 2.1 server for Claude.ai / Claude Desktop custom connectors (Settings → Access). |
 | Public URL override | Empty (auto-detect) | Pin the public host used for OAuth metadata and share links. |
+| Screen state mode | `auto` | `fast` reads the focused window, `full` reads all windows, and `auto` escalates when needed (Settings → General). |
 | HTTPS | Disabled | Enable HTTPS with auto-generated self-signed certificate (configurable hostname) or upload custom .p12/.pfx |
 | Auto-start on Boot | Disabled | Start MCP server automatically when device boots |
 | Device Slug | Empty | Optional device identifier for tool name prefix (e.g., `pixel7` makes tools `android_pixel7_tap`) |
+| Direct P2P | Enabled | Try STUN/UDP direct connectivity for group control before HTTP fallback (Settings → Network & P2P). |
+| STUN servers | Built-in list | One `host:port` per line; the first responding server is used. |
+| Saved group peers | Empty | Peer ID, MCP base URL, and Bearer Token used when `targets` is omitted from group control. |
 | Remote Access Tunnel | Disabled | Expose server via public HTTPS URL (Cloudflare Quick Tunnels or ngrok) |
 | Tool Permissions | All enabled | Per-tool and per-parameter enable/disable (Settings > MCP Tools) |
 | File Size Limit | 50 MB | Maximum file size for file operations (range 1-500 MB) |
@@ -381,7 +418,8 @@ Enable the tunnel in the app's "Remote Access" section. The public URL is displa
 The app can be fully configured and controlled from the command line without opening the UI. This is useful for automated setups, CI pipelines, or headless devices.
 
 Replace `<app-id>` with the application ID for your build:
-- **Debug**: `com.danielealbano.androidremotecontrolmcp.debug`
+- **GMS debug**: `com.danielealbano.androidremotecontrolmcp.gms.debug`
+- **FOSS debug**: `com.danielealbano.androidremotecontrolmcp.foss.debug`
 - **Release**: `com.danielealbano.androidremotecontrolmcp`
 
 #### Grant Permissions
