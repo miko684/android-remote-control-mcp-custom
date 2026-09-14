@@ -47,9 +47,6 @@
     <string name="about_author_linkedin">linkedin.com/in/danielesalvatorealbano</string>
     <string name="about_author_x">x.com/daniele_dll</string>
     <string name="about_links_section">链接</string>
-    <string name="about_link_github">GitHub 仓库</string>
-    <string name="about_link_license">MIT 许可证</string>
-    <string name="about_link_issues">报告问题</string>
     <string name="about_attributions_section">鸣谢</string>
     <string name="about_attribution_dbip">IP 地理位置数据由 DB-IP（db-ip.com）提供，采用 CC BY 4.0 许可。</string>
     <string name="about_attribution_privacy_model">隐私模式个人信息检测模型由 Ai4Privacy 提供（MIT 许可证），基于 Llama 构建。</string>

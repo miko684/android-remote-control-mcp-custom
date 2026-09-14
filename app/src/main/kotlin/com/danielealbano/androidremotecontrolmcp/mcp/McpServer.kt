@@ -9,8 +9,8 @@ import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthAccessValidator
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthRouteDeps
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthServerDeps
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.installOAuthRoutes
-import com.danielealbano.androidremotecontrolmcp.mcp.tools.BatchTouchTool
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ActionExecutor
+import com.danielealbano.androidremotecontrolmcp.services.p2p.P2pCandidate
 import com.danielealbano.androidremotecontrolmcp.services.p2p.P2pConnectivityService
 import com.danielealbano.androidremotecontrolmcp.services.sharing.EphemeralFileLinkService
 import io.ktor.http.ContentType
@@ -20,19 +20,23 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.engine.sslConnector
 import io.ktor.server.netty.Netty
 import io.ktor.server.netty.NettyApplicationEngine
+import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
-import io.ktor.server.request.receiveText
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.put
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import java.security.KeyStore
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -73,7 +77,6 @@ class McpServer(
     private val running = AtomicBoolean(false)
 
     private val accessValidator = OAuthAccessValidator(oauth.jwtTokenService, oauth.oauthClientRepository, serverLog)
-    private val batchTouchTool by lazy { BatchTouchTool(actionExecutor) }
 
     /**
      * Starts the server. Non-blocking — the server runs on its own threads.
@@ -209,11 +212,74 @@ class McpServer(
                 call.respondText(Json.encodeToString(response), ContentType.Application.Json, HttpStatusCode.OK)
             }
 
+            // Authenticated rendezvous endpoint for the best-effort UDP hole-punch handshake. The
+            // caller supplies its public candidate; this device sends signed UDP probes back so both
+            // NAT mappings are opened before the direct command attempt. No relay or MCP payload is
+            // handled here.
+            post("/p2p/punch") {
+                try {
+                    val root = Json.parseToJsonElement(call.receiveText()).jsonObject
+                    val candidates =
+                        (root["candidates"] as? JsonArray)
+                            ?.mapNotNull { element ->
+                                val candidate =
+                                    element as? JsonObject
+                                        ?: return@mapNotNull null
+                                val hostValue =
+                                    candidate["host"]
+                                        ?.jsonPrimitive
+                                        ?.contentOrNull
+                                val host = hostValue?.trim().orEmpty()
+                                val port =
+                                    candidate["port"]?.jsonPrimitive?.contentOrNull?.toIntOrNull()
+                                if (host.isBlank() || port == null || port !in 1..65535) {
+                                    null
+                                } else {
+                                    P2pCandidate(host, port)
+                                }
+                            }
+                            ?: emptyList()
+                    val sent = p2pConnectivityService.punch(candidates)
+                    if (sent == 0) {
+                        call.respondText(
+                            "{\"ok\":false,\"message\":\"P2P UDP is not ready\"}",
+                            ContentType.Application.Json,
+                            HttpStatusCode.ServiceUnavailable,
+                        )
+                    } else {
+                        call.respondText(
+                            "{\"ok\":true,\"sent\":$sent}",
+                            ContentType.Application.Json,
+                            HttpStatusCode.OK,
+                        )
+                    }
+                } catch (e: Exception) {
+                    call.respondText(
+                        "{\"ok\":false,\"message\":${Json.encodeToString(e.message ?: "invalid punch request")}}",
+                        ContentType.Application.Json,
+                        HttpStatusCode.BadRequest,
+                    )
+                }
+            }
+
             // Authenticated, non-MCP fallback used by the group controller when direct UDP fails.
             post("/group/batch-touch") {
                 try {
-                    batchTouchTool.execute(Json.parseToJsonElement(call.receiveText()).jsonObject)
-                    call.respondText("{\"ok\":true}", ContentType.Application.Json, HttpStatusCode.OK)
+                    val root = Json.parseToJsonElement(call.receiveText()).jsonObject
+                    val actions =
+                        root["actions"] as? JsonArray
+                            ?: throw IllegalArgumentException("missing actions")
+                    val requestId = root["request_id"]?.jsonPrimitive?.contentOrNull
+                    val success = p2pConnectivityService.executeBatchTouch(requestId, actions)
+                    if (success) {
+                        call.respondText("{\"ok\":true}", ContentType.Application.Json, HttpStatusCode.OK)
+                    } else {
+                        call.respondText(
+                            "{\"ok\":false,\"message\":\"batch action failed\"}",
+                            ContentType.Application.Json,
+                            HttpStatusCode.BadRequest,
+                        )
+                    }
                 } catch (e: Exception) {
                     call.respondText(
                         "{\"ok\":false,\"message\":${Json.encodeToString(e.message ?: "action failed")}}",

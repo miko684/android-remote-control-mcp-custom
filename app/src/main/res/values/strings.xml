@@ -47,9 +47,6 @@
     <string name="about_author_linkedin">linkedin.com/in/danielesalvatorealbano</string>
     <string name="about_author_x">x.com/daniele_dll</string>
     <string name="about_links_section">Links</string>
-    <string name="about_link_github">GitHub Repository</string>
-    <string name="about_link_license">MIT License</string>
-    <string name="about_link_issues">Report an Issue</string>
     <string name="about_attributions_section">Attributions</string>
     <string name="about_attribution_dbip">IP geolocation data by DB-IP (db-ip.com), licensed under CC BY 4.0.</string>
     <string name="about_attribution_privacy_model">Privacy Mode PII detection model by Ai4Privacy (MIT license). Built with Llama.</string>

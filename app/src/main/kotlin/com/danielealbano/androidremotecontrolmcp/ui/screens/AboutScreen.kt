@@ -22,15 +22,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -54,9 +49,6 @@ import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.UpdateCheckUiState
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.UpdateViewModel
 
-private const val GITHUB_URL = "https://github.com/danielealbano/android-remote-control-mcp"
-private const val LICENSE_URL = "https://github.com/danielealbano/android-remote-control-mcp/blob/main/LICENSE"
-private const val ISSUES_URL = "https://github.com/danielealbano/android-remote-control-mcp/issues"
 private const val LINKEDIN_URL = "https://linkedin.com/in/danielesalvatorealbano"
 private const val X_URL = "https://x.com/daniele_dll"
 private const val DBIP_URL = "https://db-ip.com"
@@ -180,57 +172,6 @@ fun AboutScreen(
                 modifier =
                     Modifier.clickable {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(X_URL)))
-                    },
-            )
-
-            Spacer(Modifier.height(16.dp))
-            HorizontalDivider()
-            Spacer(Modifier.height(16.dp))
-
-            // Links section
-            Text(
-                text = stringResource(R.string.about_links_section),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Spacer(Modifier.height(8.dp))
-
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.about_link_github)) },
-                leadingContent = {
-                    Icon(Icons.Default.Code, contentDescription = null)
-                },
-                trailingContent = {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-                },
-                modifier =
-                    Modifier.clickable {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL)))
-                    },
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.about_link_license)) },
-                leadingContent = {
-                    Icon(Icons.Default.Description, contentDescription = null)
-                },
-                trailingContent = {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-                },
-                modifier =
-                    Modifier.clickable {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(LICENSE_URL)))
-                    },
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.about_link_issues)) },
-                leadingContent = {
-                    Icon(Icons.Default.ReportProblem, contentDescription = null)
-                },
-                trailingContent = {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-                },
-                modifier =
-                    Modifier.clickable {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ISSUES_URL)))
                     },
             )
 

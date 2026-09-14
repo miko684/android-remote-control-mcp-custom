@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.services.p2p.P2pCandidate
 import com.danielealbano.androidremotecontrolmcp.services.p2p.P2pConnectivityService
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
@@ -18,14 +19,15 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.URI
 import java.net.URL
+import java.util.UUID
 import javax.inject.Inject
 
 /**
@@ -46,11 +48,13 @@ class GroupBroadcastTouchTool
                 arguments?.get("targets") as? JsonArray
                     ?: buildJsonArray {
                         settingsRepository.getServerConfig().groupPeers.forEach { peer ->
-                            add(buildJsonObject {
-                                put("id", peer.id)
-                                put("url", peer.url)
-                                put("token", peer.token)
-                            })
+                            add(
+                                buildJsonObject {
+                                    put("id", peer.id)
+                                    put("url", peer.url)
+                                    put("token", peer.token)
+                                },
+                            )
                         }
                     }
             val actions =
@@ -65,14 +69,17 @@ class GroupBroadcastTouchTool
 
             val results =
                 coroutineScope {
-                    targets.mapIndexed { index, element ->
-                        async(Dispatchers.IO) {
-                            val target =
-                                element as? JsonObject
-                                    ?: throw McpToolException.InvalidParams("targets[$index] must be an object")
-                            executeTarget(index, target, actions)
-                        }
-                    }.awaitAll()
+                    targets
+                        .mapIndexed { index, element ->
+                            async(Dispatchers.IO) {
+                                val target =
+                                    element as? JsonObject
+                                        ?: throw McpToolException.InvalidParams(
+                                            "targets[$index] must be an object",
+                                        )
+                                executeTarget(index, target, actions)
+                            }
+                        }.awaitAll()
                 }
 
             return McpToolUtils.textResult(
@@ -95,21 +102,38 @@ class GroupBroadcastTouchTool
             val token =
                 target["token"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
                     ?: return failure(id, "missing token")
+            val requestId = "group-${UUID.randomUUID()}"
 
             val endpoint = fetchEndpoint(url, token)
             if (endpoint != null) {
-                val directCandidates = buildList {
-                    endpoint.publicIp?.let { add(InetSocketAddress(it, endpoint.publicPort ?: 0)) }
-                    endpoint.localPort?.let { localHost(url)?.let { host -> add(InetSocketAddress(host, it)) } }
-                }.filter { it.port > 0 }
+                val directCandidates =
+                    buildList {
+                        endpoint.publicIp?.let { add(InetSocketAddress(it, endpoint.publicPort ?: 0)) }
+                        endpoint.localPort?.let { localHost(url)?.let { host -> add(InetSocketAddress(host, it)) } }
+                    }.filter { it.port > 0 }
 
-                for (candidate in directCandidates.distinct()) {
-                    val direct = p2pConnectivityService.sendCommand(candidate, token, actions)
+                val candidates = directCandidates.distinct()
+                if (candidates.isNotEmpty()) {
+                    // The authenticated HTTP request is the rendezvous channel. It tells the peer
+                    // to send probes back to this device before we send the command, which turns the
+                    // old one-sided UDP attempt into a real best-effort hole-punch handshake.
+                    val controllerCandidates =
+                        buildList {
+                            val local = p2pConnectivityService.endpoint()
+                            if (!local.publicIp.isNullOrBlank() && local.publicPort != null) {
+                                add(P2pCandidate(local.publicIp, local.publicPort))
+                            }
+                        }
+                    if (controllerCandidates.isNotEmpty()) {
+                        requestPunch(url, token, controllerCandidates)
+                    }
+
+                    val direct = p2pConnectivityService.sendCommand(candidates, token, requestId, actions)
                     if (direct.success) return success(id, "p2p", direct.message)
                 }
             }
 
-            val fallback = postHttpBatchTouch(url, token, actions)
+            val fallback = postHttpBatchTouch(url, token, requestId, actions)
             return if (fallback) success(id, "http", "HTTP fallback") else failure(id, "P2P and HTTP fallback failed")
         }
 
@@ -119,7 +143,8 @@ class GroupBroadcastTouchTool
         ): PeerEndpoint? =
             withContext(Dispatchers.IO) {
                 runCatching {
-                    val connection = URL(baseUrl(rawUrl) + "/p2p/endpoint").openConnection() as HttpURLConnection
+                    val connection =
+                        URL(baseUrl(rawUrl) + "/p2p/endpoint").openConnection() as HttpURLConnection
                     connection.requestMethod = "GET"
                     connection.connectTimeout = HTTP_TIMEOUT_MS
                     connection.readTimeout = HTTP_TIMEOUT_MS
@@ -138,28 +163,68 @@ class GroupBroadcastTouchTool
         private suspend fun postHttpBatchTouch(
             rawUrl: String,
             token: String,
+            requestId: String,
             actions: JsonArray,
         ): Boolean =
             withContext(Dispatchers.IO) {
                 runCatching {
-                    val connection = URL(baseUrl(rawUrl) + "/group/batch-touch").openConnection() as HttpURLConnection
+                    val connection =
+                        URL(baseUrl(rawUrl) + "/group/batch-touch").openConnection() as HttpURLConnection
                     connection.requestMethod = "POST"
                     connection.doOutput = true
                     connection.connectTimeout = HTTP_TIMEOUT_MS
                     connection.readTimeout = HTTP_TIMEOUT_MS
                     connection.setRequestProperty("Authorization", "Bearer $token")
                     connection.setRequestProperty("Content-Type", "application/json")
-                    val body = buildJsonObject { put("actions", actions) }.toString().toByteArray(Charsets.UTF_8)
+                    val body =
+                        buildJsonObject {
+                            put("request_id", requestId)
+                            put("actions", actions)
+                        }.toString().toByteArray(Charsets.UTF_8)
                     connection.outputStream.use { it.write(body) }
                     connection.responseCode in 200..299
                 }.getOrDefault(false)
             }
 
-        private fun baseUrl(rawUrl: String): String =
-            rawUrl.trimEnd('/').removeSuffix("/mcp")
+        private suspend fun requestPunch(
+            rawUrl: String,
+            token: String,
+            candidates: List<P2pCandidate>,
+        ): Boolean =
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val connection =
+                        URL(baseUrl(rawUrl) + "/p2p/punch").openConnection() as HttpURLConnection
+                    connection.requestMethod = "POST"
+                    connection.doOutput = true
+                    connection.connectTimeout = HTTP_TIMEOUT_MS
+                    connection.readTimeout = HTTP_TIMEOUT_MS
+                    connection.setRequestProperty("Authorization", "Bearer $token")
+                    connection.setRequestProperty("Content-Type", "application/json")
+                    val body =
+                        buildJsonObject {
+                            put(
+                                "candidates",
+                                buildJsonArray {
+                                    candidates.forEach { candidate ->
+                                        add(
+                                            buildJsonObject {
+                                                put("host", candidate.host)
+                                                put("port", candidate.port)
+                                            },
+                                        )
+                                    }
+                                },
+                            )
+                        }.toString().toByteArray(Charsets.UTF_8)
+                    connection.outputStream.use { it.write(body) }
+                    connection.responseCode in 200..299
+                }.getOrDefault(false)
+            }
 
-        private fun localHost(rawUrl: String): String? =
-            runCatching { URI(baseUrl(rawUrl)).host }.getOrNull()
+        private fun baseUrl(rawUrl: String): String = rawUrl.trimEnd('/').removeSuffix("/mcp")
+
+        private fun localHost(rawUrl: String): String? = runCatching { URI(baseUrl(rawUrl)).host }.getOrNull()
 
         private fun success(
             id: String,
